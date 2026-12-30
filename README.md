@@ -13,7 +13,7 @@ These anonymous research drafts were developed with OpenAI Codex. They have not 
 
 ## What converges?
 
-Set $k=r-2$. Start with $k$ universal vertices (hubs) and $n-k$ ordinary vertices, with no ordinary edges. Each unordered ordinary pair $e$ and each $k$-set of other vertices $W$ have **their own independent Bernoulli trial** of parameter $p$. A success adds $e$ once every vertex in $W$ is joined to both ends of $e$. Iterate to closure. Write $P_n(p)$ for the probability of obtaining the complete graph and $p_n(u)$ for the unique solution of $P_n(p)=u$ when there are at least two ordinary vertices and $0<u<1$.
+Set $k=r-2$. Start with $k$ universal vertices (hubs) and $n-k$ ordinary vertices, with no ordinary edges. Each unordered ordinary pair $e$ and each $k$-set of other vertices $W$ have **their own independent Bernoulli trial** of parameter $p$. A success adds $e$ once every vertex in $W$ is joined to both ends of $e$. Iterate to closure. Write $P_n(p)$ for the probability of obtaining the complete graph and $p_n(u)$ for the unique solution of $P_n(p)=u$ when there are at least two ordinary vertices and $0 < u < 1$.
 
 In the full model a witness can include hubs throughout. For $j$ ordinary pages there are $m_j=\binom{k}{j}$ ways to choose the other pages. More generally the proofs allow fixed nonnegative integer multiplicities with $m_0=1$ and $m_k\ge 1$.
 
@@ -23,17 +23,17 @@ C=\max_{x\ge0}\frac{x}{F(x)},\qquad
 \lim_{n\to\infty}\sqrt{n} p_n(u)=C.
 $$
 
-For fixed $c>0$, the propagation probability at $p=c/\sqrt n$ tends to zero when $c<C$ and to one when $c>C$. With $r=4$ in the full model, set $z=(\sqrt{10}-2)/3$. Then
+For fixed $c > 0$, the propagation probability at $p=c/\sqrt n$ tends to zero when $c < C$ and to one when $c > C$. With $r=4$ in the full model, set $z=(\sqrt{10}-2)/3$. Then
 
 $$
-C=\frac{\sqrt z}{1+2z+z^2/2},\qquad 0.336469565<C<0.336469566.
+C=\frac{\sqrt z}{1+2z+z^2/2},\qquad 0.336469565 < C < 0.336469566.
 $$
 
 See the [exact radical and rational enclosure](Triadic/Models.lean) and [median limit](Triadic/Median.lean).
 
 ## How wide is the transition?
 
-For fixed $0<u<v<1$ there are positive constants $a,b_u,d,D$ such that for all sufficiently large $n$,
+For fixed $0 < u < v < 1$ there are positive constants $a,b_u,d,D$ such that for all sufficiently large $n$,
 
 $$
 C-a\frac{\sqrt{\log n}}{n^{1/(4(k+4))}}
