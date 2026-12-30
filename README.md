@@ -20,7 +20,7 @@ In the full model a witness can include hubs throughout. For $j$ ordinary pages 
 $$
 F(x)=\sum_{j=0}^k m_j\frac{x^{2j}}{j!},\qquad
 C=\max_{x\ge0}\frac{x}{F(x)},\qquad
-\lim_{n\to\infty}\sqrt n\,p_n(u)=C.
+\lim_{n\to\infty}\sqrt{n} p_n(u)=C.
 $$
 
 For fixed $c>0$, the propagation probability at $p=c/\sqrt n$ tends to zero when $c<C$ and to one when $c>C$. With $r=4$ in the full model, set $z=(\sqrt{10}-2)/3$. Then
@@ -37,12 +37,12 @@ For fixed $0<u<v<1$ there are positive constants $a,b_u,d,D$ such that for all s
 
 $$
 C-a\frac{\sqrt{\log n}}{n^{1/(4(k+4))}}
-\le \sqrt n\,p_n(u) \le
+\le \sqrt{n} p_n(u) \le
 C+b_u\frac{\log n}{n^{1/(2(k+1))}},
 $$
 
 $$
-d\,n^{-5/4}<p_n(v)-p_n(u)
+d n^{-5/4} < p_n(v)-p_n(u)
 \le D\frac{\sqrt{\log n}}{n^{1/2+1/(4(k+4))}}.
 $$
 
@@ -52,7 +52,7 @@ For $r=4$ in the full model the [10% to 90% interval](Triadic/Deciles.lean) admi
 
 ## Relation to the random triadic process
 
-The starting point is [Tian and Yang, *Note on the random triadic process II*, `2 and Conjecture 4.1](https://arxiv.org/html/2611.25447v1#S2). We interpret each newly open walk with a distinguished spine as a separate trial. Paper I also treats the convention that only seeds and witnesses with all pages ordinary are allowed. A single random bit shared by several spines on an unmarked vertex set would change the probability space and is outside these results.
+The starting point is [Tian and Yang, *Note on the random triadic process II*, Section 2 and Conjecture 4.1](https://arxiv.org/html/2611.25447v1#S2). We interpret each newly open walk with a distinguished spine as a separate trial. Paper I also treats the convention that only seeds and witnesses with all pages ordinary are allowed. A single random bit shared by several spines on an unmarked vertex set would change the probability space and is outside these results.
 
 For every fixed $k\ge2$ the full constant is strictly less than $1/(2\sqrt k)$, so the lower comparison in Corollary 1.5 is incompatible with this full convention. Both constants lie strictly below the proposed expression. At $r=4$ the full, ordinary-only and proposed values are approximately **0.336470**, **0.677702** and **0.805927** respectively.
 
@@ -77,8 +77,8 @@ The project pins Lean and Mathlib. [Audit.lean](Audit.lean) checks 46 declaratio
 
 ## 中文导读
 
-第一篇确定了固定 $r\ge4$ 时的传播阈值首项。完整规则允许永久通用顶点继续充当书页，每组书脊与书页集合各做一次独立试验。固定目标传播概率 $u$ 后，收敛到常数的是 $\sqrt n\,p_n(u)$。在 $r=4$ 时，这个常数约为 **0.336469565938**。若种子之后只准使用普通顶点作书页，常数变为约 **0.677701503**。同一组顶点上的多条书脊共用一次随机抽签的模型不在本文范围内。
+第一篇确定了固定 $r\ge4$ 时的传播阈值首项。完整规则允许永久通用顶点继续充当书页，每组书脊与书页集合各做一次独立试验。固定目标传播概率 $u$ 后，收敛到常数的是 $\sqrt{n} p_n(u)$。在 $r=4$ 时，这个常数约为 **0.336469565938**。若种子之后只准使用普通顶点作书页，常数变为约 **0.677701503**。同一组顶点上的多条书脊共用一次随机抽签的模型不在本文范围内。
 
-第二篇估计了分位数位置和窗口宽度。对 $r=4$ 的完整规则，当 $n$ 充分大时，传播概率从 10% 上升到 90% 所需的参数增量严格大于 $10^{-4}n^{-5/4}$，上界为常数倍的 $\sqrt{\log n}\,n^{-13/24}$。上下界仍有差距。精确窗口量级、中位数偏移方向、恰在临界点时的极限概率均有待研究。
+第二篇估计了分位数位置和窗口宽度。对 $r=4$ 的完整规则，当 $n$ 充分大时，传播概率从 10% 上升到 90% 所需的参数增量严格大于 $10^{-4}n^{-5/4}$，上界为常数倍的 $\sqrt{\log n} n^{-13/24}$。上下界仍有差距。精确窗口量级、中位数偏移方向、恰在临界点时的极限概率均有待研究。
 
 两篇论文均为 AI 辅助的匿名研究稿，尚未经同行评议。上面的命令可以复现形式化核验和数值计算。
