@@ -1,0 +1,675 @@
+% Standalone paper. Compile with XeLaTeX.
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{SimSun}{\setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi,SmallCapsFont=SimSun]{SimSun}}{%
+  \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont[AutoFakeBold=2,SmallCapsFont={Noto Serif CJK SC}]{Noto Serif CJK SC}}{%
+  \setCJKmainfont[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf,SmallCapsFont=FandolSong-Regular.otf]{FandolSong-Regular.otf}}}
+\renewcommand{\CJKttdefault}{\CJKrmdefault}
+\renewcommand{\tablename}{表}
+\renewcommand{\datename}{日期}
+\renewcommand{\abstractname}{摘要}
+% CJK has no small-cap distinction.
+\renewcommand{\proofname}{证明}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\keywordsname}{关键词}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\DeclareUrlCommand\file{\urlstyle{tt}}
+\newtheorem{maintheorem}{定理}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\av}[1]{\langle #1\rangle}
+\newcommand{\Os}{O^{*}}
+\newcommand{\tht}{\theta}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\Gr}{\mathcal G}
+\newcommand{\tr}{\mathcal T}
+\newcommand{\D}{\mathcal D}
+\newcommand{\bk}{\mathcal B}
+\newcommand{\env}{\mathcal E}
+\newcommand{\repo}{https://github.com/xiyan-621/triadic-threshold}
+\newcommand{\src}[1]{\href{\repo/blob/main/Triadic/#1.lean}{\texttt{#1}}}
+\newcommand{\vtx}{\operatorname{v}}
+\newcommand{\fall}[2]{(#1)_{#2}}
+\newcommand{\mix}{\mathcal M}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\loc}{\mathcal L}
+\newcommand{\gap}{\mathcal R}
+\newcommand{\sg}{\sigma}
+\newcommand{\qednum}{\tag*{\qed}}
+\newcommand{\modulelist}{\raggedright\let\\\tabularnewline}
+\setlength{\emergencystretch}{1.5em}
+\hypersetup{pdfauthor={Anonymous research draft},pdfsubject={Random graph processes, critical windows and Lean verification}}
+
+\title[双页书图闭包的精确窗口]{双页书图闭包的精确窗口与二阶位移}
+\author{匿名研究稿}
+\hypersetup{pdftitle={双页书图闭包的精确窗口与二阶位移},pdfauthor={匿名研究稿}}
+\date{2027 年 1 月}
+\subjclass[2020]{主要分类 05C80，次要分类 60C05, 68V20}
+\renewcommand{\subjclassname}{2020 年数学主题分类}
+\keywords{随机图过程，自助渗流，临界窗口，分位数，有限规模修正，形式化验证}
+
+\begin{document}
+
+\begin{abstract}
+考虑有两个初始通用顶点的随机图闭包过程，每个书脊和两张书页的组合独立抽签。我们证明，完全传播概率的每个固定内部分位数均满足
+$p_n(u)=C n^{-1/2}-\mu n^{-1}+O_u(n^{-5/4})$，其中 $\mu=(272-59\sqrt{10})/128$。任意两个不同的固定内部分位数之间的距离恰为 $n^{-5/4}$ 阶。在首项临界参数 $C/\sqrt n$ 处，传播概率趋于一。上界的证明从假想反例中选取一条轨迹，计算其上两步路径、四边形和书图的相关项。所有分位数共有的位移比窗口本身更大。主要结果均已在 Lean~4 中形式化。
+\end{abstract}
+
+\maketitle
+
+\section{引言}\label{sec:introduction}
+从两个通用顶点及 $N=n-2$ 个普通顶点出发。每个通用顶点与其余所有顶点相连，普通顶点之间起初没有边。每个无序普通顶点对 $e=\{u,v\}$ 及每个与其不交的二元顶点集 $W$ 确定一次参数为 $p$ 的独立伯努利试验。称 $e$ 为\emph{书脊}，$W$ 为书页集合。若试验成功，待书脊两端均与 $W$ 中的两个顶点相邻时便加入 $e$。反复执行该规则直至闭包。记终图完全的概率为 $P_n(p)$，用 $p_n(u)$ 表示 $P_n(p)=u$ 的解。文献~\cite{I} 证明了 $n\ge4$ 时解的存在性与唯一性。
+
+\subsection*{背景}
+田方与杨亦挺~\cite[\S2]{TY} 通过揭示新开放且指定端点的游走描述这一过程。本文对每个这样的游走分别进行独立试验，并允许通用顶点始终充当书页。因此，若一个缺失点对已有 $d$ 个普通公共邻居，累计可用的试验总数为
+\[
+ f(d)=\binom{d+2}{2}=1+2d+\frac{d(d-1)}2.
+\]
+例如，若以两个通用顶点为书页的试验失败，首个普通公共邻居会在同一条书脊上开启两次新试验。此步加边的条件概率为 $1-(1-p)^2$。若同一四元顶点集上的多条书脊共用一次抽签，或初始阶段后不再允许通用顶点充当书页，就会改变概率空间。
+
+在上述约定下，文献~\cite{I} 给出的首项临界常数为
+\begin{equation}\label{eq:tangent}
+ F(x)=1+2x^2+x^4/2,\qquad
+ \xi=\sqrt{\frac{\sqrt{10}-2}{3}},\qquad
+ C=\max_{x\ge0}\frac{x}{F(x)}=\frac{\xi}{F(\xi)} .
+\end{equation}
+此时 $CF(\xi)=\xi$，$CF'(\xi)=1$，且 $2\xi^2+3\xi^4/2=1$。数值上 $C=0.3364695659\ldots$。文献~\cite{I} 已指出，在本文逐个游走独立抽签的解释下，这一取值低于文献~\cite[推论 1.5]{TY} 中给出的比较下界。本文研究这一临界值附近更细的过渡行为。
+
+任取 $0<u<v<1$，文献~\cite{II} 已得到正常数 $d,D$，使充分大时
+\[
+ d n^{-5/4}< p_n(v)-p_n(u)\le D\sqrt{\log n}\,n^{-13/24}.
+\]
+仍然有三个问题悬而未决，即窗口的真实量级、中位数位移的符号，以及恰取 $C/\sqrt n$ 时的传播概率。本文在独立双页书图模型中回答这三个问题。
+
+\subsection*{主要结果}
+下文固定
+\begin{equation}\label{eq:mu}
+ \mu=\frac{272-59\sqrt{10}}{128}=0.667387641016\ldots,\qquad
+ Y_n(p)=n^{1/4}\bigl(np-C\sqrt n+\mu\bigr).
+\end{equation}
+
+\begin{maintheorem}\label{thm:location}
+对每个固定的 $0<u<1$，当 $n\to\infty$ 时，
+\begin{equation}\label{eq:location}
+ p_n(u)=\frac{C}{\sqrt N}-\frac{\mu}{N}+O_u(N^{-5/4})
+       =\frac{C}{\sqrt n}-\frac{\mu}{n}+O_u(n^{-5/4}).
+\end{equation}
+特别地，$n(C/\sqrt n-p_n(u))\to\mu$。
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:width}
+对每组固定的 $0<u<v<1$，存在 $d,D>0$，使得对一切充分大的 $n$，
+\begin{equation}\label{eq:width}
+ d<n^{5/4}\bigl(p_n(v)-p_n(u)\bigr)\le D .
+\end{equation}
+当 $u=1/10$、$v=9/10$ 时，可以取 $d=10^{-4}$。
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:tails}
+对 $p=p(n)\in[0,1]$，若 $Y_n(p)\to+\infty$，则 $P_n(p)$ 趋于一。若 $Y_n(p)\to-\infty$，则 $P_n(p)$ 趋于零。特别地，对固定实数 $a$，
+\[
+ \lim_{n\to\infty}P_n\left(\frac C{\sqrt n}-\frac a n\right)=
+ \begin{cases}1 & a<\mu,\\0 & a>\mu.\end{cases}
+\]
+因此 $\lim_n P_n(C/\sqrt n)=1$。
+\end{maintheorem}
+
+\begin{proof}[由定理~\ref{thm:location} 推出定理~\ref{thm:width} 和定理~\ref{thm:tails}]
+先回顾文献~\cite{II} 中用于下界的截停比较。自适应揭示过程在成功 $M=O(n^{3/2})$ 次后截停。由终图稀疏或完全的二分估计，可选取一条截停线，使得在 $p=p_n(u)$ 与 $q=p_n(v)$ 下到达该线的概率 $U,V$ 分别趋于 $u,v$。记 $\mathcal A(U,V)=\sqrt{UV}+\sqrt{(1-U)(1-V)}$，则比较不等式给出
+\[
+ M(q-p)^2\ge-8p^2(1-q)\log\mathcal A(U,V).
+\]
+由于 $\mathcal A(u,v)<1$ 且 $p\sqrt n\to C>0$，得到所需的下界量级。上述具体数值下界已在文献~\cite{II} 中证明。对上界，只需将两个分位数的式~\eqref{eq:location} 相减，前两项恰好同时消去。
+
+每个 $Y_n(p_n(u))$ 都有界。若 $Y_n(p)\to+\infty$，则固定任意 $0<u<1$ 后，最终均有 $p>p_n(u)$，故 $\liminf P_n(p)\ge u$。让 $u\uparrow1$ 即得结论。另一侧让 $u\downarrow0$ 即可。对定理中的特殊参数，有 $Y_n(p)=n^{1/4}(\mu-a)$。
+\end{proof}
+
+\subsection*{证明纲要}
+中位数的位移比整个窗口宽度更大。我们需要精确确定这一位移，才能在两个分位数相减时消去它。首先，将误差无界的假设化为一条揭示轨迹上的问题。通过鞅比较控制轨迹上的有符号子图平均，包括跨越不同轮次的乘积。对互异顶点标签展开时，多数项都会因为规模增大或反复迭代而衰减。重复使用图案中已有的顶点会产生两个例外贡献，分别来自两步路径和四边形。计算这两项，再扣除已占用书脊的贡献，就得到式~\eqref{eq:mu}。
+
+\section{化为轨迹上的估计}\label{sec:reduce}
+令 $t=N^{1/4}$，$\theta=t^{-2}$，$c=t^2p$。记 $G_j$ 为从 $G_0=\varnothing$ 开始同步进行 $j$ 轮后普通顶点上的图。下一轮只询问在 $G_j$ 中已具备条件、书脊仍然缺失且尚未试过的变量。同一书脊首次成功后，跳过其余试验。由文献~\cite{I}，这与闭包的概率律完全相同。令 $x_j=2|G_j|/t^6$，其中 $|G_j|$ 是边数。
+
+假设式~\eqref{eq:location} 的第一项估计对某个固定的 $u$ 不成立。则可以固定一个符号 $\sigma\in\{-1,1\}$，使对每个整数 $i\ge1$ 都有任意大的规模满足
+\begin{equation}\label{eq:bad}
+ \sigma\bigl(p_n(u)-p\bigr)>0,\qquad
+ p=\frac C{t^2}-\frac\mu{t^4}+\frac{\sigma i}{t^5}.
+\end{equation}
+对每个 $i$ 选取一个这样的规模，大到足以满足下文的全部有限检验，并使 $\lambda=t^{2^{-i}}\ge\max(i,\log t)$，$\log t\ge100$。此时 $c=C+O(\theta)$。当 $\sigma=-1$ 时，目标事件取完全传播，概率至少为 $u$。当 $\sigma=1$ 时，完全传播的概率至多为 $u$。由文献~\cite{II} 的终图二分估计，可以固定 $K>10$，使得终图至多有 $K t^6$ 条边的概率至少为 $(1-u)/2$。这就是第二种情形的目标事件。两种情形下目标概率均至少为 $\alpha=\min(u,(1-u)/2)>0$。
+
+\begin{proposition}\label{prop:path}
+对上述序列，可选择与目标事件相容的轨迹，使得对 $j<N^2$ 且 $x_j\le2K$ 的所有轮次一致地有
+\begin{align}
+ x_{j+1}&=C F(x_j)+O(t^{-2}),\label{eq:rough}\\
+ x_{j+1}&=c F(x_j)+\theta\mu F(x_j)+O_A(t^{-3})
+ \quad\text{当 } |x_j-\xi|\le A/t.\label{eq:local}
+\end{align}
+其中 $A$ 为任意固定正常数。估计对充分大的 $i$ 成立，隐含常数不依赖 $i$。
+\end{proposition}
+
+\begin{proof}[由命题~\ref{prop:path} 推出定理~\ref{thm:location}]
+由式~\eqref{eq:tangent}，在重根处展开得到
+\begin{equation}\label{eq:saddle}
+ CF(x)-x\ge\tfrac12(x-\xi)^2\quad(x\ge0),\qquad
+ \xi-CF(x)\ge\tfrac12(x-\xi)^2\quad(0\le x\le\xi).
+\end{equation}
+事实上 $CF''(x)\ge4C>1$，在第二个区间内还有 $\xi-CF(x)\ge 2C(\xi^2-x^2)$。边数严格增加的轮次至多有 $\binom N2$ 轮。在下侧，必有一步从下方跨过 $\xi$。在上侧，必有一步停滞且 $x_j\le2K$。由一致估计~\eqref{eq:rough} 和不等式~\eqref{eq:saddle}，这两种情形所选时刻都满足 $|x_j-\xi|=O(t^{-1})$。两者又都满足
+\[
+ \sigma\bigl(x_{j+1}-CF(x_j)\bigr)\le0 .
+\]
+然而式~\eqref{eq:bad} 和~\eqref{eq:local} 推出 $i F(x_j)\le O(1)$，与 $F\ge1$ 矛盾。这证明了以 $N$ 表示的公式。由于 $N=n-2$，将前两项中的 $N$ 换成 $n$ 只产生 $O(n^{-3/2})$ 的误差。乘以 $n$ 即得所述极限。
+\end{proof}
+
+\subsection{估计的约定}
+记 $\Os(t^a)$ 为允许上界含有固定次因子 $\lambda^m$ 的估计。任意固定正次幂的 $t$ 最终都能吸收这一损失。在式~\eqref{eq:local} 的 $t^{-3}$ 阶上必须将其完全消去。我们可以沿所选规模序列上的任意自由超滤工作。这样能对有限种情形作出选择，包括标签重合和时刻先后的情形。每一步归纳用到的图案都是固定的，观测时刻和根位置则可随规模变化。估计的一致性将在第~\ref{sec:finish} 节末证明。
+
+\section{受控的揭示轨迹}\label{sec:history}
+\subsection{鞅变量}
+书脊 $e$ 已成功时令 $z_e=1$，仍然缺失时令 $z_e=1-(1-p)^{-m_e}$，其中 $m_e$ 是此前在这条书脊上失败的次数。初值为零，每次询问只改变一个坐标，且
+\[
+ (1-p)\bigl(1-(1-p)^{-m_e-1}\bigr)+p=1-(1-p)^{-m_e}.
+\]
+将每轮结束时的值保留在相应列中，未来各列暂存当前值。每次询问只改变数组的一行，并保持整行的条件均值。
+
+记 $A_j$ 为邻接矩阵，$B_j=t^2 A_j$，$Z_j=t^2 z_j$，$X_j=B_j-x_j$，$d_j(u,v)$ 为普通公共邻居数。撇号表示下一轮，未加撇号和时间下标的变量指第 $j$ 轮。扫描结束时每个仍然缺失的点对恰好累计失败 $f(d_j)$ 次。因此在非对角位置恒有
+\begin{equation}\label{eq:response}
+ B'=Z'+(1-\theta B')R,\qquad R=t^2\bigl((1-p)^{-f(d)}-1\bigr).
+\end{equation}
+书脊已被占用时第二项为零，即便它在本轮之前就已经出现。
+
+\subsection{同时满足多项约束的选择}\label{sec:choice}
+令
+\[
+ D=1000(K+1)^6,\quad M=\lfloor Dt^6\rfloor,\quad H=8Dt^6/\alpha,\quad
+ \ell=(\log t)^8/t^2,\quad r=12\log t.
+\]
+在任意时刻，设 $G$ 为当前图，$U=\sum_e z_e$，$m^*_e$ 为书脊 $e$ 被询问的总次数。引入
+\[
+ Q=2M+U^2-U-\sum_e z_e^2,\qquad
+ L_{ab}=\sum_w \bigl(A(b,w)m^*_{aw}+A(a,w)m^*_{bw}\bigr)
+\]
+其中 $a\ne b$，自环询问数为零。由于每个坐标的平方项在 $Q$ 中相消，$Q$ 保持条件均值。在区间 $[-\ell,1]$ 内，缺边满足 $z_e^2+z_e\le0$，故 $Q\ge U^2+2(M-|G|)$。对每个 $a\ne b$，$\exp(d(a,b)/4-pL_{ab})$ 都是上鞅。事实上，若成功可使共度增加 $h\in[0,2]$，则无论试验结果如何，代价都至少增加 $h$，并且 $1+p(e^{h/4}-1)\le e^{ph}$。
+
+令 $T$ 为第~\ref{sec:tests} 节中各检验量之和。每个检验量对数组的每一行仿射，在区间内非负，总初值至多为 $\alpha/4$。考察
+\[
+ \frac QH+ e^{-r}\sum_{a\ne b}\exp\bigl(d(a,b)/4-pL_{ab}\bigr)+T .
+\]
+其初值至多为 $2M/H+e^{-r}N^2+\alpha/4<\alpha$。在每次询问时选取一个分支，使这个量仍严格小于目标事件的条件概率。由条件平均，总有这样的分支。选取分支时，即使超出区间也可使用仿射公式。只在满足相应界的时刻才据此推出以下结论。
+
+\begin{lemma}\label{lem:choice}
+在所选轨迹上，只要数组处于区间内，就有 $U^2<H+2|G|$。若还有 $|G|\le M$，则已揭示的答案与目标事件相容，且
+\begin{equation}\label{eq:controls}
+ |U|<\sqrt H,\qquad d(a,b)\le4r+4pL_{ab},\qquad T<1.
+\end{equation}
+特别地，满足这些条件的停滞轮次必定实现目标事件。
+\end{lemma}
+\begin{proof}
+使用 $Q$ 的下界及其余各项的非负性即可。满足边数预算时，目标事件的条件概率为正。图一旦停滞，无论未询问的变量如何取值都不会改变闭包。
+\end{proof}
+
+\section{有符号子图估计}\label{sec:tests}
+\subsection{单射平均}
+设 $A$ 为有限顶点标签集，$R_0\subseteq A$ 为根集，$E$ 为 $A$ 中互异无序点对的集合。对边函数乘积 $\phi$ 定义
+\[
+ \av{\phi}=N^{-|A\setminus R_0|}\sum_{\rho}\phi(\rho),
+\]
+其中 $\rho$ 遍历延拓给定根位置的单射。孤立标签也计入平均。若根位置互异，则 $\av{1}=1+O(N^{-1})$。增加一个自由顶点相当于对未使用的位置求和，再除以 $N$。这里的平均都在同一条图轨迹上进行，不对询问结果的概率空间取期望。
+
+\begin{lemma}\label{lem:moment}
+设有 $a$ 个非孤立自由顶点和 $b$ 条边。将其中 $d$ 条边各指派给一个自由端点，每个顶点最多承接两条边。第~\ref{sec:choice} 节的检验可以同时保证，对截至当前轮的任意边时刻 $j_e$，
+\begin{equation}\label{eq:signed}
+ \left|\av{\prod_{e\in E} Z_{j_e}(e)}\right|
+ \le \lambda t^{-2a+2b-d}.
+\end{equation}
+该式对所有标签小于 $i$ 的图案及所有根位置同时成立。
+\end{lemma}
+\begin{proof}
+可先略去孤立自由顶点，因为重新引入它们只会乘上至多为一的因子。对 $b$ 个因子各取一列观测，允许时间重复。$b=0$ 时结论显然。对未放大的观测行 $y\in[-\ell,1]^b$，等概率选一列 $h$。其余列归零，选中列分别以概率 $(y_h+\ell)/(1+\ell)$ 和 $(1-y_h)/(1+\ell)$ 取 $b$ 或 $-b\ell$。该辅助行的均值为 $y$，其分布对整行仿射。各辅助行彼此独立。
+
+以 $S$ 表示由 $z$ 变量组成、尚未归一化的单射和。每个单项式至多使用每行一次，故辅助分布下 $S$ 的期望等于观测值。若 $m\ge2$ 是二的幂，则由 Jensen 不等式，$|S|^m$ 不超过辅助分布下 $S^m$ 的期望。后者对各输入行仿射，因此每次询问均保持其条件均值。
+
+初始值为零时，只出现一次的行使该项消失。在 $m$ 份图案乘积的存活项中，记不同自由顶点像数为 $V$，不同实际边数为 $E'$。给定重合关系后至多有 $N^V$ 种放置方式，每个不同行产生一个 $O_{m,b}(\ell)$ 因子。我们断言
+\begin{equation}\label{eq:incidence}
+ 4V+md\le2ma+2E'.
+\end{equation}
+若所指派的实际边重复 $h$ 次，承接顶点重复 $g$ 次，则由单射性得 $2\le h\le g$。给该次顶点出现计 $1-2/g$，给边计 $2/h$，两者之和至少为一。每个自由顶点像至少出现两次。由承接容量限制，顶点部分至多为 $2ma-4V$，边部分至多为 $2E'$。这就证明了式~\eqref{eq:incidence}。
+
+由 $N=t^4$，初始矩至多为 $t^{m(2a-d)}$ 乘上一个固定对数幂及常数。将检验量除以 $(\lambda t^{2a-d})^m$。对每个固定 $i$ 选充分大的 $m$，使 $\lambda^{-m}$ 足以吸收根位置和截至 $N^2$ 的时间的全部多项式种选择。于是初始代价之和可任意小。检验通过时有 $|S|\le\lambda t^{2a-d}$，乘以 $t^{2b}N^{-a}$ 即得结论。
+\end{proof}
+
+\subsection{绝对乘积与指派}\label{sec:classes}
+对无根图案，再加入当前列上 $\prod_{e\in E}(z_e+\ell)$ 的平均除以 $\lambda\ell^b$ 所得的检验量。它们在区间内非负，对每行仿射，初值至多为 $1/\lambda$。按前面的规模选择，它们与引理~\ref{lem:moment} 的检验量合计初值不超过 $\alpha/4$。在符合预算和区间要求的时刻 $J$，控制函数
+\[
+ \env(e)=Z_J(e)+2(\log t)^8+2D+1
+\]
+同时控制所有 $k\le J$ 的 $1$、$B_k$、$|Z_k|$ 和 $|X_k|$。将控制函数的乘积按 $Z_J+t^2\ell$ 展开，就得到任意固定无根简单图上的 $\Os(1)$ 平均界。
+
+对边集 $E$ 令 $w(E)=2a-b$，其中只计与边关联的自由顶点。若所有边均可按上述方式指派，称 $E$ 可指派。可指派的纯 $Z$ 图案满足 $\Os(t^{-w})$ 的有符号估计。每个子集仍可指派且 $w$ 非负。因此有根时，对可指派的图案按 $Z_J$ 展开，对各子集应用式~\eqref{eq:signed}，也得到 $\Os(1)$ 的绝对乘积平均界。
+
+若每次任意指定一个自由顶点，总能选取一种指派使该点至多承接一条边，就称图案有\emph{余量}。以下三类条件在删边后均保留，末列适用于任意非空边子集 $E'$。
+\begin{center}
+\begin{tabular}{clc}
+\toprule
+类别 & 指派条件 & 下界\\
+\midrule
+1 & 有余量，允许指定根 & $w(E')\ge1$\\
+2 & 可指派，无根 & $w(E')\ge2$\\
+3 & 有余量，无根 & $w(E')\ge3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+增加一张书脊至少有一个自由端点的新页仍保留余量。可以将两腿都指派给新顶点。若要在新顶点留一个位置，就利用原端点的余量，将一条腿指派给它。对子集的界可通过删去新顶点并另行检查仅含新腿的子集来验证。
+
+\section{中心化边乘积的平均}\label{sec:counts}
+若一条边不属于图案中的任何三角形，就称它为\emph{松边}。若每条边各标记一个 $Z$ 或 $X$，且只有松边可以标记 $X$，就称相应乘积为\emph{混合乘积}。各因子可以取不同的观测时间。第~\ref{sec:collision} 节将放宽对 $X$ 的限制。
+
+令 $s=\sqrt t$，$\delta_j=cF(x_j)-x_{j+1}$，$b_j=c(2+x_j^2)$。对不同端点 $u,v$ 记
+\[
+ L_a=N^{-1} Z_j(ua)Z_j(va),\quad C_Z=\sum_a L_a,\quad
+ H_Z=\sum_{a\ne b} L_a L_b ,
+\]
+求和中略去两个端点。若截至 $J$ 的历史满足引理~\ref{lem:choice} 的区间和预算条件，且对每个 $j<J$ 和每个点对都有
+\begin{equation}\label{eq:reg}
+ |\delta_j|\le s^{-1},\qquad
+ \left|X'-Z'-b_j C_Z-\tfrac c2 H_Z\right|\le (1+B')/s .
+\end{equation}
+则称此段历史\emph{正则}。我们先在正则的前缀上工作，再于第~\ref{sec:extension} 节证明它可以延长。
+
+\subsection{代换何时终止}
+\begin{lemma}\label{lem:large}
+设 $h$ 为 $[0,7]$ 内的整数。若无根可指派图案满足 $w\ge12h$，则混合乘积的平均为 $\Os(s^{-h})$。有根时，若图案有余量且 $h\le4$，则同样成立。
+\end{lemma}
+
+\begin{proof}
+将一些顶点名暂时固定，组成集合 $S$，最初只取根。已估计的因子并入仅依赖于 $S$ 的权重，其上界是 $\Os(s^{-q})$ 乘上 $S$ 内若干不同边的控制函数之积。这些边与仍待处理的边不重合。有根时，两类边的并集须可指派，在仍需获得正阶改进时还须有余量。
+
+对待处理的边令 $g=2(2b-2a-d)$，其中 $a$ 为 $S$ 外的关联顶点数，$b$ 为边数，$d$ 为指派给 $S$ 外顶点的边数。以 $h$ 表示仍需取得的阶数，保持 $g\le-24h$，目标为 $\Os(s^{-q-h})$。初始有 $g=-2w$。当 $h=0$ 时用绝对乘积估计。若仅剩 $Z$，就固定 $S$ 以式~\eqref{eq:signed} 得到 $\Os(s^g)$，再对权重求平均。
+
+选取 $uv$ 上的一个 $X$。若两端都在 $S$，就将此因子并入权重。若 $S$ 外的一个端点有包括 $uv$ 在内的两条待处理边通向 $S$，就固定它并吸收这两条边。后一种情形损失一个自由顶点和至多两次指派，$g$ 至多增加八，恰可由删去两条边抵消。其余情形使用式~\eqref{eq:reg} 或 $X_0=0$。其中 $Z'$ 项沿用原指派。新页用两条指派给新顶点的 $Z$ 腿替代 $uv$，即使加入两张不同新页也不会增大 $g$。误差项带有 $s^{-1}$，故可将 $h$ 减一并固定两个端点，损失至多十六。
+
+还须处理顶点名 $a$ 已出现过的旧页。由松边条件，至少缺少一条腿 $e$。可以选择一条不在权重中且有自由端点的缺腿。事实上，若一条腿已在权重中或两端都是根，则其两端都属于 $S$。若另一条腿也已出现或两端都是根，便可使用前述两种吸收方法之一。于是
+\[
+ |L_a|\le t^{-2}\env(e)=s^{-4}\env(e)
+\]
+因为另一条腿上 $|Z|\le t^2$。固定 $u,v,a$ 的损失至多为 24。将 $h$ 减四，最低取零。有根时可用余量指派新边，此后所需阶数已为零。若一页旧一页新，将新位置上的和写为 $C_Z$ 减去旧项。固定两端后，由两腿路径的绝对估计得 $C_Z=\Os(1)$。两旧项相乘时，由 $|L_a|\le1$ 只须使用一次改进。每个分支都减少了 $X$ 因子的个数，归纳完成。
+\end{proof}
+
+\subsection{叶顶点上的递推}\label{sec:leaf}
+取时间为 $j+1$ 的松边 $uv$，以 $\Pi$ 表示其余边的乘积。对每个尚未使用的位置 $z$ 定义
+\[
+ T_z=B_j(uz)B_j(vz)-x^2=x\bigl(X_j(uz)+X_j(vz)\bigr)+X_j(uz)X_j(vz).
+\]
+置 $T_1=N^{-1}\sum_z T_z$，$T_2=N^{-2}\sum_{z\ne y}T_z T_y$，两式均只对未使用位置求和。记其中公共邻居数为 $d_0$。因为 $N^{-1}B_j(uz)B_j(vz)$ 正是公共邻居的示性函数，固定 $u,v$ 的绝对估计给出 $d=\Os(1)$。于是
+\begin{equation}\label{eq:fresh}
+ f(d_0)=F(x)+(2+x^2)T_1+\tfrac12 T_2+\Os(t^{-4}).
+\end{equation}
+事实上，$d_0(d_0-1)$ 计数有序且不同的两页。将每个两腿乘积换为 $x^2+T_z$。即使已经选过第一个位置，用一替代可用位置的比例也只损失 $O(1/N)$ 乘以 $\Os(1)$。
+
+为下文方便，将 $p$ 作 Taylor 展开。记 $f=f(d)$，则
+\begin{equation}\label{eq:odds}
+ R=cf+\theta c^2 f(f+1)/2+\Os(\theta^2).
+\end{equation}
+由于 $pf=o(1)$，缩放前的三阶导数上界为 $f(f+1)(f+2)(1-p)^{-f-3}=\Os(1)$。对第 1 或第 2 类图案，合并式~\eqref{eq:response}、\eqref{eq:fresh} 与~\eqref{eq:odds} 得
+\begin{equation}\label{eq:insert}
+ \av{\Pi\left(X'(uv)-Z'(uv)-\delta_j-b_jT_1-\tfrac c2 T_2\right)}=\Os(\theta).
+\end{equation}
+占用项带有 $\theta B'$，仍使用原边集。每张旧页需要一条缺腿，它的示性函数为该腿上的 $\theta B_j$。有根时可用余量指派这条腿。若唯一缺腿的两端都是根，则书脊的另一端有两条边通向根，与余量条件矛盾。无根时绝对估计无需指派。
+
+\begin{lemma}\label{lem:mixed}
+在正则前缀上，第 1、2 类非空混合乘积的平均分别为 $\Os(t^{-1})$ 和 $\Os(t^{-2})$。又对 $j<J$ 有 $\delta_j=\Os(t^{-2})$。
+\end{lemma}
+\begin{proof}
+从引理~\ref{lem:large} 出发对 $w$ 作降序归纳，在 $w$ 固定时再对 $X$ 标记数归纳。纯 $Z$ 情形使用式~\eqref{eq:signed}。若标记 $X$ 的 $uv$ 自成一个连通分支且两端均自由，先对 $u,v$ 求和。将对角线上的邻接值置零后，由 $x$ 的定义，无限制的 $X$ 和为零。用固定一端的绝对估计，删去对角线和固定数目的禁用行列在归一化后只损失 $\Os(N^{-1})$。
+
+否则取 $u$ 为根或仍与其余边关联的顶点。应用式~\eqref{eq:insert}。删去 $uv$ 使 $w$ 增加一，唯若 $v$ 成为孤立的自由顶点则还要减二。每个新位置若带一条腿则增加一，带两条腿则增加零，若重新用到 $v$ 还可恢复两单位。由于 $uv$ 已删，新腿都是松边，也不会有旧边因新位置而落入三角形。第~\ref{sec:classes} 节的指派和子集条件仍成立。因此非常数新页项都会增大 $w$，只有一个例外，即 $v$ 原为自由叶顶点且只从 $u$ 引出一条新腿。交换新顶点名与 $v$ 后得到原平均，其中 $uv$ 的时间向前退一轮，系数为
+\begin{equation}\label{eq:echo}
+ a_j=c x_j(2+x_j^2)(1-|A|/N).
+\end{equation}
+最后一个因子来自给已经孤立的顶点名分配未用位置。
+
+当 $x_j\le0.64$ 时，最终有 $0\le a_j\le2/3$。再往上，由 $\xi<0.63$、式~\eqref{eq:reg} 和~\eqref{eq:saddle} 得 $x_{j+1}-x_j\ge1/40000$。因 $x_j\le2D$，较大的乘子只能出现在长度有界的末段，且乘子本身有界。从 $X_0=0$ 开始对几何级数求和可保持一致误差界。此时其余观测时间固定，即使它们晚于正在递减的时间，论证仍然成立。
+
+初始有 $|\delta_j|\le s^{-1}$，上述归纳先对两类都给出 $\Os(s^{-1})$。在第 2 类的非孤立情形，剩余乘积非空，故 $\delta_j\av{\Pi}=\Os(s^{-2})$。以上述改进界重新归纳。对 $f(d)$ 取平均就是计数两步路径和四边形。展开 $B=x+X$ 后的非常数项均属第 2 类，故 $\av{f(d)}=F(x)+\Os(s^{-2})$。这里及下文的外层平均都对有序不同端点求和并除以 $N^2$。由式~\eqref{eq:response}，
+\begin{equation}\label{eq:mean}
+ x'=\frac{2U'}{t^6}+\av{R}-\theta\av{B'R}.
+\end{equation}
+由式~\eqref{eq:controls}，首项为 $O(t^{-3})$，且 $\av{B'}=x'=O(1)$。故由式~\eqref{eq:odds} 可将偏差改进到 $\Os(s^{-2})$。再重复两次归纳，便得到第 1 类的 $\Os(s^{-2})$ 界和第 2 类及偏差的 $\Os(s^{-4})$ 界。
+\end{proof}
+
+\subsection{延长正则前缀}\label{sec:extension}
+\begin{lemma}\label{lem:extend}
+最终，只要 $j<N^2$ 且 $x_j\le2K$，截至 $j+1$ 的前缀就正则，且其不同点对的公共邻居数都不超过 $(\log t)^2$。
+\end{lemma}
+
+\begin{proof}
+称同时满足两项条件的前缀为有效前缀。空前缀有效。设截至 $j$ 的前缀有效，分三步验证下一轮。
+
+\emph{区间与预算。}截至本轮，一条仍缺失的边累计至多被询问 $f((\log t)^2)$ 次。其负新息的绝对值为 $O((\log t)^4/t^2)<\ell$。以前的观测仍在区间内。即使尚未验证新预算，由引理~\ref{lem:choice} 及 $|G'|\le N^2/2$ 已有 $2|U'|/t^6=O(t^{-2})$。在式~\eqref{eq:mean} 中舍去非负的扣减量，并对时刻 $j$ 应用引理~\ref{lem:mixed}。得到 $x'\le cF(x)+o(1)$，由 $D$ 的选取严格小于 $2D$。预算得证。现在 $2|U'|/t^6=O(t^{-3})$ 且 $\av{B'R}=\Os(1)$，故 $|\delta_j|=\Os(t^{-2})$。
+
+\emph{点对。}若 $uv$ 仍缺失，则此前它一直缺失。固定两个端点，以 $B=x+X$ 展开 $d$。单腿属于第 1 类。在两腿乘积中，利用式~\eqref{eq:response} 和~\eqref{eq:fresh} 依次将两个 $X$ 换成 $Z$。两腿乘积本身未必有余量。但对 $ua$ 作代换时，唯一可能的旧页 $v$ 因 $uv$ 缺失而贡献为零。删去 $ua$ 后，余下的 $va$ 有余量，新页项均属第 1 类且新标记在松边上。占用误差使用原来可指派的两条腿。因此
+\[
+ d=x^2+C_Z+\Os(t^{-1}),\qquad C_Z^2-H_Z=d+\Os(t^{-2}).
+\]
+后一式利用 $B(B-Z)=0$ 所给的恒等式 $Z^2=t^2B+(B-Z)^2$。由区间条件逐点有 $B-Z=\Os(1)$。展开对角和时只出现一个 $B$ 因子的项由有根的行和估计控制。代入 $f$ 得
+\[
+ f(d)=F(x)+(2+x^2)C_Z+\tfrac12 H_Z+\Os(t^{-1}).
+\]
+这就证明了缺失点对上的式~\eqref{eq:reg}。若点对已有边，则 $X'-Z'=-x'$ 且 $B'=t^2$。绝对估计给出 $C_Z,H_Z=\Os(1)$，故式~\eqref{eq:reg} 的容许误差足够。
+
+\emph{公共邻居数。}在 $pL_{ab}$ 中，经过 $w$ 的贡献至多为 $p A'(bw) f(d_j(a,w))$ 加上交换 $a,b$ 所得的项。由 $f(z+1)\le3f(z)$，从公共邻居中剔除 $b$ 至多损失三倍。因 $p A'(bw)=cB'(bw)/N$，可展开成以 $a,b$ 为根、含边 $bw$ 且在 $aw$ 上有至多两页的单射平均。首边有余量，新页保持余量，所有边都是松边。将各个 $B$ 围绕各自的均值展开，并在延长后的正则前缀上应用引理~\ref{lem:mixed}，总和得到 $O(1)$ 界。故由式~\eqref{eq:controls} 有 $d'(a,b)\le48\log t+O(1)\le(\log t)^2$。
+
+若某个子列上存在满足条件却无法延长的轮次，就取第一次失败的轮次，并在需要时选出违规点对。上述估计对这些选择仍成立。由于符合条件的轮次构成初始区间，归纳得证。
+\end{proof}
+
+\section{重复使用图案中的顶点}\label{sec:collision}
+下文不再指定根。\emph{一般乘积}允许在正则前缀内任意时刻选取任意的 $B,X,Z$ 标记。称 $X$ 和 $Z$ 为中心化标记。若一条已有标记的边上又出现示性函数，则有
+\begin{equation}\label{eq:collapse}
+ B_k(e) A_j(e)=B_{\min(j,k)}(e).
+\end{equation}
+若将左端的 $B_k$ 换为 $X_k$ 或 $Z_k$，与其他不同边上的一般乘积及任一逐点 $\Os(1)$ 因子相乘后取平均，同一替换的误差为 $\Os(\theta)$。这是因为它们与 $B_k$ 的差逐点为 $\Os(1)$，且 $A_j=\theta B_j$。若 $e$ 原先不在图案中，插入其示性函数本身就能得到这一阶的改进。
+
+\begin{lemma}\label{lem:cancel}
+在第 2 类图案中，若有一条松边带中心化标记，则一般乘积的平均为 $\Os(\theta)$。若该边不同于 $uv$ 且添加 $uv$ 后仍为松边，则乘上 $d_j(u,v)$ 的任意固定多项式后结论仍然成立。
+\end{lemma}
+
+\begin{proof}
+先不乘多项式。保留指定的松边，取一个包含所有三角形上各边的集合。按此集合的严格包含关系归纳。固定集合后展开 $B=x+X$，再对三角形边上 $X$ 的个数归纳。若所有 $X$ 都在松边上，应用引理~\ref{lem:mixed}。否则选取一个三角形上的 $X'$，用式~\eqref{eq:response} 和~\eqref{eq:odds} 替换为 $Z'+cf(d)-x'$。由绝对估计，平均误差为 $\Os(\theta)$。其中 $Z'$ 项减少内层计数。
+
+其余项中删去这条边，将 $f$ 展开成不同的页。因书脊已删，每张新页的两腿都是松边。若旧页有缺腿，它的贡献为 $\Os(\theta)$。若两腿均已出现，两次使用式~\eqref{eq:collapse}。这两腿与删去的边原来构成三角形，故都不可能是指定松边。于是覆盖集合可去掉所删的边。第一项结论得证。
+
+将多项式写为公共邻居数的下降阶乘的线性组合，并展开成互不相同的页。新页保持第 2 类条件。由对 $uv$ 的假设，若旧页触及指定松边，就必有一条缺腿。其余情形用式~\eqref{eq:collapse} 合并重复因子，再用第一项结论。特别地，松边上的 $B_k$ 可以换为 $x_k$，平均误差为 $\Os(\theta)$。
+\end{proof}
+
+\subsection{保留下来的项}\label{sec:old}
+考虑至少有两条边的无三角形第 3 类图案，每条边标记 $X$ 或 $Z$。取一条边 $uv$，使得 $u$ 与其余边仍有关联。仍以 $\Pi$ 表示其余因子的乘积。对每个旧顶点名 $a\ne u,v$ 记 $I_a=A_j(ua) A_j(va)$。因 $I_a^2=I_a$，有精确恒等式
+\begin{equation}\label{eq:reuse}
+ f(d)-f(d_0)=(2+d_0)\sum_a I_a+\tfrac12\sum_{a\ne b}I_a I_b .
+\end{equation}
+每张旧页都有缺腿，不同旧页所需的缺腿也不同。故双重和与 $\Pi$ 相乘后取平均为 $\Os(\theta^2)$。在第一项中把 $d_0$ 换为 $x^2$ 也只有同阶误差。具体地，将一条缺腿写为 $\theta B_j$，合并重复因子，再展开 $d_0$ 中未用过的页。由于已删去 $uv$，新腿是松边。第 3 类的余量允许多加一条边，且 $w$ 的子集下界至多降低一，故其余边满足第 2 类条件。由引理~\ref{lem:cancel} 得到所需的额外改进。
+
+响应式中的 $\theta$ 阶项为 $\theta(c^2 f(f+1)/2-c B'f)$。乘以 $\Pi$ 后，即使补回 $uv$，仍有一条其余边保持为松边，引理~\ref{lem:cancel} 再次给出 $\Os(\theta^2)$ 的平均界。由引理~\ref{lem:mixed}，$\delta_j\av{\Pi}$ 也有同样的界。故除新页项及 $Z'$ 外，只需保留 $b_j\sum_a I_a$。
+
+\begin{lemma}\label{lem:border}
+对 $w\ge5$ 的无三角形第 3 类混合乘积，平均为 $O(t^{-3})$。在上述 $w=4$ 情形，有
+\begin{equation}\label{eq:border}
+ \av{\Pi\left(X'(uv)-Z'(uv)-\gamma_j X_j(uv)-b_j\sum_a I_a\right)}=O(t^{-3}),
+\end{equation}
+其中若 $v$ 为叶顶点，系数 $\gamma_j$ 取式~\eqref{eq:echo} 中的 $a_j$，否则取零。
+\end{lemma}
+\begin{proof}
+设只有 $ua$ 已出现。插入 $va$ 给出因子 $\theta$，合并 $ua$ 后，$\Pi$ 中其余原标记仍是中心化的。若它们都不是松边，每一条便都属于经过 $va$ 的三角形。于是除 $v,a$ 外的所有关联顶点在原图案中都与 $v,a$ 同时相连，其中 $u$ 由原边 $uv,ua$ 保证。故若有关联顶点 $a_0$ 个，原来至少有 $2(a_0-2)$ 条边，即 $w\le4$。因此 $w\ge5$ 时，引理~\ref{lem:cancel} 给出额外的一阶改进。另一方向对称，两腿都缺时已有足够的改进。
+
+重复第~\ref{sec:leaf} 节的降序归纳。新页项仍无三角形。现在起始界 $\Os(s^{-7})$ 和代换误差 $\Os(\theta^2)$ 都可以直接写为不带损失的 $O(t^{-3})$。纯 $Z$ 情形由式~\eqref{eq:signed} 得出。第一项结论得证。当 $w=4$ 时，所有严格增大 $w$ 的项都由它控制。保留叶顶点项和旧页即得式~\eqref{eq:border}。
+\end{proof}
+
+\section{重根附近的系数}\label{sec:coeff}
+设 $t^{-1}\le\eps=O(1)$，用 $g\simeq h$ 表示 $g-h=O(\eps)$，不含 $\lambda$ 因子。若 $j\le J$ 且 $x_j\simeq\xi$，就称 $j$ 为容许时刻。本节未加说明的时间均可任取容许时刻，各边时间可以不同。额外的孤立顶点名不改变任何系数，因为相对归一化误差为 $O(N^{-1})$。
+
+两个容许时刻的最小值仍满足此条件。正的容许时刻的前一轮也满足此条件。事实上，引理~\ref{lem:mixed} 给出 $x'-CF(x)=\Os(t^{-2})$，且
+\[
+ CF(x)-\xi=S(x)(x-\xi),\quad
+ S(x)=C(x+\xi)\bigl(2+(x^2+\xi^2)/2\bigr)\ge\tfrac23(x+0.62).
+\]
+若后一轮仍在前缀内，它也满足此条件。若时间零满足此条件，则 $1=O(\eps)$，故时间零上消失的标记在此精度下与任意固定系数相容。下文使用
+\[
+ \beta=C(2+\xi^2),\qquad \beta\xi=\tfrac12,\qquad b_j\simeq\beta,\qquad a_j\simeq\tfrac12.
+\]
+
+\subsection{不同时间的两条边}\label{sec:wedge}
+对路径 $v,u,a$ 定义 $\D(Y_j,M_k)=t^2\av{Y_j(uv)M_k(ua)}$。
+\begin{lemma}\label{lem:wedge}
+对所有容许时刻 $j,k$，
+\begin{equation}\label{eq:wedge}
+ \D(Z_j,Z_k)\simeq0,\quad
+ \D(X_j,Z_k)\simeq\D(Z_j,X_k)\simeq\xi,\quad
+ \D(X_j,X_k)\simeq3\xi .
+\end{equation}
+\end{lemma}
+\begin{proof}
+纯 $Z$ 结论来自 $w=4$ 与式~\eqref{eq:signed}。对 $uv$ 应用式~\eqref{eq:border} 时，已有一条腿的旧顶点名只有 $a$。缺腿 $va$ 产生 $\theta B_j(va)$，重复的腿 $ua$ 由式~\eqref{eq:collapse} 产生 $B_{\min(j,k)}(ua)$。由引理~\ref{lem:cancel}，这两个 $B$ 的乘积平均为 $\simeq\xi^2$。因此对 $M=X,Z$ 有
+\begin{equation}\label{eq:wrec}
+ \D(X_{j+1},M_k)-a_j\D(X_j,M_k)
+ \simeq\D(Z_{j+1},M_k)+\xi/2 .
+\end{equation}
+
+下面说明为何可以在指定精度下求解此递推。固定 $k$，令
+\[
+ z=t^{-1}+|x_k-\xi|,\qquad g_j=z+|x_j-\xi|.
+\]
+每一步取 $\eps=g_{j+1}$。由割线下界和 $|x'-CF(x)|\le1/(10t)$ 得 $g_j/g_{j+1}\le4$。当 $x_j\le0.64$ 时，在式~\eqref{eq:echo} 中用 $c\le0.34$ 得 $0\le a_j\le3/5$ 及 $a_j\le(2/3)S(x_j)$。特别地，
+\[
+ a_jg_j\le(3/5)z+(2/3)(|x_{j+1}-\xi|+z/10)=(2/3)g_{j+1}.
+\]
+取 $M=Z$，从递推中两个含 $X$ 的路径量各减去常数 $\xi$，再将递推除以 $g_{j+1}$。因 $a_j=1/2+O(g_{j+1})$，新误差有界。由 $g_0\ge\xi$，初始比值有界，且只有第~\ref{sec:leaf} 节中长度有界的末段可能缺少收缩性。于是每个 $j$ 都满足 $|\D(X_j,Z_k)-\xi|=O(g_j)$。交换两条边即得 $\D(Z_j,X_k)$ 的结论。再取 $M=X$，式~\eqref{eq:wrec} 的右端现为 $3\xi/2+O(g_{j+1})$。减去 $3\xi$ 并重复论证。当 $j,k$ 满足此条件时，$g_j=O(\eps)$，结论得证。
+\end{proof}
+
+\subsection{三角形与双页书}\label{sec:pages}
+令 $G$ 为第 2 类一般乘积，含书脊 $uv$，未用顶点名 $a$。用 $\av{G\mid LM}$ 表示在 $ua,va$ 上分别添加标记 $L,M$ 后的平均。设 $\av{G}\simeq w_0$，且将书脊换为任一容许时刻的 $B$ 后平均为 $\simeq z_0$，其中 $w_0,z_0$ 为固定常数。
+
+\begin{lemma}\label{lem:wing}
+若 $va$ 上为中心化标记 $M$，则
+\begin{align}
+ \av{G\mid XM}-\av{G\mid ZM}&\simeq z_0/2,\label{eq:wing}\\
+ \av{G\mid BB}&\simeq\av{G\mid ZZ}+z_0+\xi^2 w_0.\label{eq:page}
+\end{align}
+式~\eqref{eq:wing} 第一条腿上的 $X$ 和 $Z$ 取相同时间。
+\end{lemma}
+\begin{proof}
+用式~\eqref{eq:response} 对 $ua$ 在前一轮作代换。时间零的情形直接成立。删去 $ua$ 后，另一条腿 $va$ 为松边。故由引理~\ref{lem:cancel}，常数项和新页项在所需精度下消失。在旧顶点名中只有 $v$ 可能已有两条腿，因为 $a$ 没有其他邻居。每张其他旧页都有缺腿，贡献为 $\Os(\theta)$。
+
+对 $v$ 而言，在上述误差范围内 $cf$ 的变化为 $c(2+d_0)A(uv)A(va)$。以式~\eqref{eq:collapse} 合并两个示性函数，将 $d_0$ 换成前一轮的 $x^2$。最后这一步是因为展开新页后，$ua$ 已删，其两腿均为松边。所得 $va$ 上的 $B$ 也在松边上，故在所需精度下可提取因子 $\xi$。书脊现在标记为某些容许时刻的最小值处的 $B$。这给出 $\beta\xi z_0=z_0/2$。为得到式~\eqref{eq:page}，将两腿均按 $B=x+X$ 展开。单独出现的 $X$ 在松边上。对 $XX$ 项的两腿各用一次式~\eqref{eq:wing} 即可。
+\end{proof}
+
+记 $\tr(K,L,M)$ 为未缩放的三角形平均，书脊标记为 $K$，两腿为 $L,M$。对 $\tr(B,Z,Z)$ 中 $B$ 的 $X$ 部分应用式~\eqref{eq:wing}，临时取一条 $Z$ 边作书脊。纯 $Z$ 项由式~\eqref{eq:signed} 可略，常数部分乘在两条带 $Z$ 的松边上，故所得系数为 $\xi/2$。继续使用引理~\ref{lem:wing} 得
+\begin{equation}\label{eq:tri}
+ \begin{aligned}
+ \tr(B,Z,Z)&\simeq\xi/2,& \tr(B,X,Z)=\tr(B,Z,X)&\simeq\xi,\\
+ \tr(B,X,X)&\simeq3\xi/2,& \tr(B,B,B)&\simeq\xi^3+3\xi/2,\\
+ \tr(Z,B,B)&\simeq\xi .
+ \end{aligned}
+\end{equation}
+上式两项混合平均之间的等号也同时交换相应时间。
+
+对有序的两张不同书页，先令书脊及第一页均标记 $Z$。式~\eqref{eq:page} 中原图案的平均及两页均标记 $ZZ$ 的项在所需精度下均消失。这给出 $\av{Z\mid ZZ,BB}\simeq\xi/2$。再交换两页并应用一次式~\eqref{eq:page}，得
+\[
+ \av{Z\mid BB,BB}\simeq\xi/2+(\xi^3+3\xi/2)+\xi^2\cdot\xi=2\xi^3+2\xi.
+\]
+因此，下一轮的新息与当前可用试验数的乘积满足
+\begin{equation}\label{eq:zf}
+ \av{Z'f(d)}=\av{Z'}+2\av{Z'\mid BB}+\tfrac12\av{Z'\mid BB,BB}
+ \simeq3\xi+\xi^3 .
+\end{equation}
+这里各腿取当前轮，书脊取下一轮。区分这两个时间至关重要。
+
+\subsection{四边形}
+令 $\mathcal C(K,L,M,H)$ 为依次对应边 $uv,ua,ab,vb$ 的乘积平均乘以 $t^2$。只取同一个容许时刻的中心化标记。由式~\eqref{eq:signed}，纯 $Z$ 值为 $\simeq0$。把第一条边上的 $Z$ 换为 $X$ 时，式~\eqref{eq:border} 中没有叶顶点项。对旧页 $a$ 插入缺边 $va$ 并合并 $ua$。后者现为松边，贡献 $\xi$，其余三个因子构成三角形。旧页 $b$ 给出另一个三角形。因为 $\beta\xi=1/2$，
+\[
+ \mathcal C(X,L,M,H)-\mathcal C(Z,L,M,H)
+ \simeq\tfrac12\bigl(\tr(B,H,M)+\tr(B,L,M)\bigr).
+\]
+旋转此恒等式并使用式~\eqref{eq:tri}。依次得到
+\[
+\begin{array}{c|cccc}
+ (K,L,M,H)& XZZZ & XXZZ & XXXZ & XXXX\\ \hline
+ \mathcal C+O(\eps) & \xi/2 & 5\xi/4 &5\xi/2&4\xi
+\end{array}
+\]
+以 $P_2(B)$ 和 $C_4(B)$ 表示每条边均标记 $B$ 的两步路径和四边形的未缩放平均。将 $B=x+X$ 展开，得
+\begin{equation}\label{eq:cycle}
+ t^2(P_2(B)-x^2)\simeq3\xi,\qquad
+ t^2(C_4(B)-x^4)\simeq4\xi+12\xi^3.
+\end{equation}
+事实上，单个 $X$ 或相对两边的 $X$ 可用孤立分支估计。三个 $X$ 形成 $w=5$ 的路径，由引理~\ref{lem:border} 控制。四个相邻边对由式~\eqref{eq:wedge} 给出 $4\xi^2\cdot3\xi$。因此
+\begin{align}
+ \av{f(d)}&=1-N^{-1}+2P_2(B)+\tfrac12 C_4(B),\notag\\
+ t^2\bigl(\av{f(d)}-F(x)\bigr)&\simeq 8\xi+6\xi^3.\label{eq:fmean}
+\end{align}
+
+\section{二阶位移的确定}\label{sec:finish}
+记 $(d)_q=d(d-1)\cdots(d-q+1)$。直接展开得
+\[
+ f(d)^2=1+8(d)_1+\tfrac{19}2(d)_2+3(d)_3+\tfrac14(d)_4 .
+\]
+每个 $(d)_q$ 计数一个点对上的 $q$ 张有序不同书页，乘积中没有书脊因子。相应腿图属于第 2 类，各边都是松边。将每条边上的 $B=x+X$ 展开，并应用引理~\ref{lem:mixed}。于是
+\begin{equation}\label{eq:second}
+ \av{f(d)^2}\simeq P(\xi),\qquad
+ P(y)=1+8y^2+\tfrac{19}2 y^4+3y^6+\tfrac14 y^8.
+\end{equation}
+
+\begin{proof}[命题~\ref{prop:path} 的证明]
+由引理~\ref{lem:extend}，对每个符合条件的 $j$，前述估计可用至 $j+1$。式~\eqref{eq:mean} 中除标量新息项外还有两项。由式~\eqref{eq:odds}、\eqref{eq:fmean} 和~\eqref{eq:second}，第一项满足
+\[
+ t^2\bigl(\av R-cF(x)\bigr)
+ \simeq C(8\xi+6\xi^3)+\tfrac{C^2}2\bigl(P(\xi)+F(\xi)\bigr).
+\]
+已占用书脊的扣减项同样重要。因为 $\av{B'}=O(1)$ 且 $B'\ge0$，由式~\eqref{eq:response} 得
+\begin{align*}
+ \av{B'R}&=c\av{B'f}+\Os(\theta)
+ =c\av{Z'f}+c^2\av{f^2}+\Os(\theta)\\
+ &\simeq C(3\xi+\xi^3)+C^2P(\xi)
+\end{align*}
+其中用到了式~\eqref{eq:zf}。由式~\eqref{eq:controls}，标量新息项乘以 $t^2$ 后为 $O(t^{-1})$。相减得
+\begin{equation}\label{eq:constant}
+ t^2(x'-cF(x))\simeq B_*,
+ \qquad B_*=5C\xi(1+\xi^2)-\tfrac{C^2}2\bigl(P(\xi)-F(\xi)\bigr).
+\end{equation}
+令 $y=\xi^2$。代入 $C=\xi/F(\xi)$ 并利用 $3y^2+4y-2=0$ 对 $y$ 降幂，即得
+\begin{equation}\label{eq:shift}
+ \frac{B_*}{F(\xi)}=\frac{77}{64}-\frac{177}{128}\xi^2
+ =\frac{272-59\sqrt{10}}{128}=\mu .
+\end{equation}
+特别地，$0.667387641016<\mu<0.667387641017$。
+
+先取 $\eps=1$。每个符合条件的 $j$ 都满足此条件，式~\eqref{eq:constant} 给出有界的缩放误差。因 $c-C=O(t^{-2})$，式~\eqref{eq:rough} 得证。再在 $|x_j-\xi|\le A/t$ 时取 $\eps=t^{-1}$。此时 $B_*=\mu F(x_j)+O_A(t^{-1})$，故由式~\eqref{eq:constant} 得式~\eqref{eq:local}。
+
+以上各界对任意自由超滤下任意选取的容许时刻都成立。若其中一个估计不存在最终一致的常数，就取一个子列使缩放误差依次超过 $1,2,\ldots$，并在每个规模取使误差绝对值最大的符合条件的时间。时间范围有限，故最大值存在。在此子列上取自由超滤就与相应的界矛盾。同一选取方法也适用于前缀上先前使用的一致估计。最后，符合条件的末轮完成后仍满足预算和区间条件。由引理~\ref{lem:choice} 可将历史延长至符合目标的结局。命题得证。
+\end{proof}
+
+\section{有限规模检验}\label{sec:data}
+为观察不同规模下的位移，我们模拟了使闭包成为完全图的最小参数。给每条书脊 $e$ 一个独立的均值为一的指数变量 $E_e$。令 $h=-\log(1-p)$，当 $E_e\le h f(d)$ 时加入尚缺的边。事实上，经历 $m$ 次失败后，再经历 $q$ 次失败的条件概率为 $\exp(-hq)=(1-p)^q$。对揭示过程归纳，便得到每个固定 $p$ 下的正确分布。不同 $h$ 共用指数变量形成单调耦合，其联合分布未必等于给每本书各配一个均匀标号所得的耦合。
+
+过程停滞时，将 $h$ 提高到余下 $E_e/f(d)$ 的最小值。图完全时记录 $1-e^{-h}$。记录值的分布函数为 $P_n$，且记录值取自有限个连续随机变量。重复 $m$ 次，取第 $\lceil m u\rceil$ 个顺序统计量为 $\widehat p_n(u)$。表~\ref{tab:runs} 报告以下两个量的估计值
+\[
+ W_n=n^{5/4}\bigl(p_n(0.9)-p_n(0.1)\bigr),\qquad
+ S_n=n\bigl(p_n(0.5)-C/\sqrt n\bigr).
+\]
+注意符号约定为 $S_n\to-\mu$。
+
+\begin{table}[htbp]
+\caption{34,700 次完全闭包实验，$n=N+2$。}\label{tab:runs}
+\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$N$ & $m$ & $\widehat W_n$ & $W_n$ 的区间 & $\widehat S_n$ & $S_n$ 的区间\\
+\midrule
+128 & 8000 & $10.232$ & $[9.779,10.758]$ & $1.403$ & $[1.351,1.451]$\\
+256 & 8000 & $11.173$ & $[10.666,11.756]$ & $0.498$ & $[0.450,0.543]$\\
+512 & 8000 & $7.554$ & $[7.049,8.116]$ & $-0.477$ & $[-0.487,-0.464]$\\
+1024 & 5000 & $2.337$ & $[2.166,2.496]$ & $-0.664$ & $[-0.673,-0.655]$\\
+2048 & 2500 & $1.937$ & $[1.790,2.108]$ & $-0.701$ & $[-0.710,-0.691]$\\
+3072 & 1000 & $1.714$ & $[1.532,1.963]$ & $-0.695$ & $[-0.705,-0.684]$\\
+4096 & 1000 & $1.719$ & $[1.519,1.941]$ & $-0.699$ & $[-0.708,-0.686]$\\
+6144 & 600 & $1.776$ & $[1.561,2.126]$ & $-0.687$ & $[-0.701,-0.672]$\\
+8192 & 600 & $1.617$ & $[1.338,1.969]$ & $-0.686$ & $[-0.700,-0.679]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+对每个 $u$ 选秩 $r,s$，使 $B\sim\mathrm{Bin}(m,u)$ 的两个尾概率 $\Prob(B<r)$ 与 $\Prob(B\ge s)$ 都至多为 $1/1080$。计算 $W_n$ 时用一侧上端点减去另一侧下端点，反向同理。区间向外取整。在独立精确抽样下，对 $54$ 个尾事件使用并集界，得同时覆盖率至少为 $95\%$。这些区间只度量抽样误差。实际代码使用浮点运算和伪随机数。
+
+经验中位数在 $N=256$ 和 $512$ 之间越过首项预测值。即使 $N=8192$，其缩放位移与 $-\mu$ 仍有可辨别的差距。本文尚未确定 $W_n$ 的极限，也未确定任意固定 $y$ 下 $P_n(C/\sqrt n-\mu/n+y n^{-5/4})$ 的极限。表中数据不参与证明。
+
+\section{形式化验证}\label{sec:lean}
+Lean~4 源码、本文的中英文版本和数值检验均见
+\begin{center}
+\url{https://github.com/xiyan-621/triadic-threshold}
+\end{center}
+每种语言的版本各为一个独立的 \LaTeX{} 源文件，内含参考文献和数表。
+
+\subsection{定理入口}
+导入 \file{Triadic} 并打开命名空间 \lean{Triadic}。\texttt{bookQuantile 2 u n} 中的参数二表示书页数，即 $r=4$。实际书页集合到编号试验的归约由 \lean{book_probability_eq} 证明。有限概率律通过对独立试验结果的权重求和给出。定理~\ref{thm:location} 至~\ref{thm:tails} 使用这一概率律。
+
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item \lean{r4_second_order} 给出以 $N$ 表示的式~\eqref{eq:location}。以 $n$ 表示的界及有符号位移极限分别为 \lean{r4_position_bound} 和 \lean{r4_shift_limit}。常数 $\mu$ 的精确值及有理数界为 \lean{Fine.correction_exact} 与 \lean{Fine.correction_bounds}。
+\item \lean{r4_window} 对任意固定内部分位数对给出式~\eqref{eq:width}。十分位数特例为 \lean{r4_decile_window}。Lean 中 $n^{5/4}$ 写成 $n$ 与其两次开平方所得数的乘积。
+\item \lean{r4_above_window} 和 \lean{r4_below_window} 对应定理~\ref{thm:tails} 中的两个极限。特例为 \lean{r4_offset_one}、\lean{r4_offset_zero} 和 \lean{r4_at_critical}。
+\end{itemize}
+
+内部索引 $m$ 对应 $n=m+3$，故 $t^4=m+1$。归约定理 \lean{Fine.common_shift} 以漂移展开为假设。此假设由 \lean{Fine.expansion_proved} 证明，\lean{r4_second_order} 和 \lean{r4_window} 均显式调用了它。中间估计中的整数指数 $d$ 表示 $s^d=t^{d/2}$。谓词 \lean{Fine.Cut.O} 允许乘 $\lambda$ 的固定次幂，\lean{Fine.Cut.H} 只允许乘常数。
+
+\subsection{文件索引}
+各项均链接至 \file{Triadic} 目录中的相应源文件。
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.31\linewidth}p{0.64\linewidth}@{}}
+\toprule
+论证 & 主要模块\\
+\midrule
+模型与下界 & \src{Rounds}, \src{GapLimit}, \src{Information}, \src{Deciles}\\
+轨迹归约 & \src{Tower}, \src{Boundary}, \src{Drift}, \src{WindowCriterion}\\
+揭示与检验 & \src{RoundPath}, \src{History}, \src{Incidence}, \src{SignedTest}\\
+混合平均 & \src{WideEstimate}, \src{Echo}, \src{CountTransfer}, \src{FirstCounts}\\
+正则前缀 & \src{SafeNext}, \src{RootPaths}, \src{ClosePairs}, \src{EveryStep}\\
+重复顶点 & \src{Cancel}, \src{OldCorrection}, \src{HighCounts}, \src{Borderline}\\
+路径与书图平均 & \src{WedgeCoefficient}, \src{TriangleMean}, \src{TwoPageMean}\\
+四边形与响应 & \src{LoopCoefficient}, \src{CycleProduct}, \src{Occupation}\\
+漂移与位移 & \src{ResponseConstant}, \src{UniformDrift}, \src{ShiftValue}\\
+主定理 & \src{ExactWindow}, \src{CentredScale}, \src{WindowTails}, \src{CriticalPoint}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{公理与独立回放}
+项目固定使用 Lean 与 Mathlib 4.19.0。公理审计检查 59 项声明，仅允许 \lean{propext}、\lean{Classical.choice} 与 \lean{Quot.sound}。以内核重新检查本地声明，从已导入的依赖开始，共回放 251 个本地模块的 3,648 项声明，跳过 283 个不安全或部分定义的编译器辅助声明。回放拒绝新增本地公理，若跳过任何定理就会失败。全新构建复现了上述计数。本文对文献~\cite{TY} 的模型解读、论文叙述和数值实验均在形式化验证范围之外。
+
+\subsection{复现方法}
+安装 Elan 和 Python 3.10 或更高版本后，在仓库根目录运行
+\begin{verbatim}
+lake exe cache get
+lake build
+lake env lean Audit.lean
+lake env lean --run Replay.lean list-skipped
+python -B checks/check_paper.py
+\end{verbatim}
+最后一条命令检查代数运算并从原始样本压缩包重新计算表~\ref{tab:runs} 的各项。模拟源码为 \file{checks/crossing.c}。前面的形式化验证命令不依赖模拟数据。
+
+\subsection*{说明}
+本匿名研究稿的证明、形式化与数值程序均由 OpenAI Codex 辅助完成。稿件未经同行评审。
+
+\begin{thebibliography}{99}
+\bibitem{TY} Fang Tian and Yiting Yang,
+\emph{Note on the random triadic process II},
+\href{https://arxiv.org/abs/2611.25447v1}{arXiv:2611.25447v1} (2026).
+
+\bibitem{I} Anonymous,
+\href{\repo/blob/main/paper/threshold.pdf}{\emph{Sharp propagation thresholds for independent book closure}},
+research draft, 29 December 2026.
+
+\bibitem{II} Anonymous,
+\href{\repo/blob/main/paper/window.pdf}{\emph{Critical windows and finite-size bounds for independent book closure}},
+research draft, 30 December 2026.
+\end{thebibliography}
+\end{document}

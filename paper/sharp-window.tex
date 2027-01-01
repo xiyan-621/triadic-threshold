@@ -1,0 +1,662 @@
+% Standalone paper. Compile with pdfLaTeX or XeLaTeX.
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\DeclareUrlCommand\file{\urlstyle{tt}}
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\av}[1]{\langle #1\rangle}
+\newcommand{\Os}{O^{*}}
+\newcommand{\tht}{\theta}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\Gr}{\mathcal G}
+\newcommand{\tr}{\mathcal T}
+\newcommand{\D}{\mathcal D}
+\newcommand{\bk}{\mathcal B}
+\newcommand{\env}{\mathcal E}
+\newcommand{\repo}{https://github.com/xiyan-621/triadic-threshold}
+\newcommand{\src}[1]{\href{\repo/blob/main/Triadic/#1.lean}{\texttt{#1}}}
+\newcommand{\vtx}{\operatorname{v}}
+\newcommand{\fall}[2]{(#1)_{#2}}
+\newcommand{\mix}{\mathcal M}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\loc}{\mathcal L}
+\newcommand{\gap}{\mathcal R}
+\newcommand{\sg}{\sigma}
+\newcommand{\qednum}{\tag*{\qed}}
+\newcommand{\modulelist}{\raggedright\let\\\tabularnewline}
+\setlength{\emergencystretch}{1.5em}
+\hypersetup{pdfauthor={Anonymous research draft},pdfsubject={Random graph processes, critical windows and Lean verification}}
+
+\title[The sharp window for two-page book closure]{The sharp window and a second-order shift\\ for two-page book closure}
+\author{Anonymous research draft}
+\hypersetup{pdftitle={The sharp window and a second-order shift for two-page book closure}}
+\date{January 2027}
+\subjclass[2020]{Primary 05C80, Secondary 60C05, 68V20}
+\keywords{Random graph processes, bootstrap percolation, critical window, quantile, finite-size correction, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+We study a random graph closure process in which two vertices are initially universal and each choice of a spine and two pages has an independent trial. For every fixed interior quantile of complete propagation we obtain
+$p_n(u)=C n^{-1/2}-\mu n^{-1}+O_u(n^{-5/4})$, where $\mu=(272-59\sqrt{10})/128$. The distance between any two distinct fixed interior quantiles is of order $n^{-5/4}$. In particular, propagation at the leading threshold $C/\sqrt n$ has probability tending to one. We prove the upper bound by selecting one trajectory of a putative counterexample and computing the correlations of two-edge paths, four-cycles and books on that trajectory. The common shift is larger than the window it locates. The results are formalized in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:introduction}
+Start with two universal vertices and $N=n-2$ ordinary vertices, with no ordinary edges. Each unordered ordinary pair $e=\{u,v\}$ and each two-element set $W$ of other vertices specify an independent Bernoulli trial of parameter $p$. The pair $e$ is the \emph{spine} of the book and $W$ is its page set. A success adds $e$ once both endpoints are adjacent to both members of $W$. Iterate this rule to closure. Write $P_n(p)$ for the probability that the final graph is complete and $p_n(u)$ for the solution of $P_n(p)=u$. Existence and uniqueness for $n\ge4$ follow from~\cite{I}.
+
+\subsection*{Background}
+Tian and Yang~\cite[\S2]{TY} describe the process by exposing newly open walks with a distinguished pair of endpoints. We use the independent trial for each such walk, and allow either universal vertex to serve as a page throughout. Thus a missing pair with $d$ ordinary common neighbours has a cumulative total of
+\[
+ f(d)=\binom{d+2}{2}=1+2d+\frac{d(d-1)}2
+\]
+available trials. For example, if the trial on the two universal vertices failed, a first ordinary common neighbour opens two new trials on the same spine. The conditional activation probability at that step is $1-(1-p)^2$. Sharing one trial across several spines on a four-set, or excluding the universal vertices after the initial step, would change the probability space.
+
+For this convention the leading critical constant in~\cite{I} is
+\begin{equation}\label{eq:tangent}
+ F(x)=1+2x^2+x^4/2,\qquad
+ \xi=\sqrt{\frac{\sqrt{10}-2}{3}},\qquad
+ C=\max_{x\ge0}\frac{x}{F(x)}=\frac{\xi}{F(\xi)} .
+\end{equation}
+We have $CF(\xi)=\xi$, $CF'(\xi)=1$ and $2\xi^2+3\xi^4/2=1$. In particular $C=0.3364695659\ldots$. As discussed in~\cite{I}, this value lies below the lower comparison in~\cite[Corollary 1.5]{TY} under the per-walk interpretation fixed above. The present results concern the finer transition around this value.
+
+For $0<u<v<1$, the companion paper~\cite{II} gave positive constants $d,D$ such that, eventually,
+\[
+ d n^{-5/4}< p_n(v)-p_n(u)\le D\sqrt{\log n}\,n^{-13/24}.
+\]
+This left open the order of the width, the sign of the median displacement, and the probability at $C/\sqrt n$. We answer all three questions for the independent two-page model.
+
+\subsection*{Results}
+For the rest of the paper put
+\begin{equation}\label{eq:mu}
+ \mu=\frac{272-59\sqrt{10}}{128}=0.667387641016\ldots,\qquad
+ Y_n(p)=n^{1/4}\bigl(np-C\sqrt n+\mu\bigr).
+\end{equation}
+
+\begin{maintheorem}\label{thm:location}
+For every fixed $0<u<1$, as $n\to\infty$,
+\begin{equation}\label{eq:location}
+ p_n(u)=\frac{C}{\sqrt N}-\frac{\mu}{N}+O_u(N^{-5/4})
+       =\frac{C}{\sqrt n}-\frac{\mu}{n}+O_u(n^{-5/4}).
+\end{equation}
+In particular $n(C/\sqrt n-p_n(u))\to\mu$.
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:width}
+For every fixed $0<u<v<1$ there exist $d,D>0$ such that for all sufficiently large $n$,
+\begin{equation}\label{eq:width}
+ d<n^{5/4}\bigl(p_n(v)-p_n(u)\bigr)\le D .
+\end{equation}
+One may take $d=10^{-4}$ for $u=1/10$, $v=9/10$.
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:tails}
+For $p=p(n)\in[0,1]$, $P_n(p)$ tends to one if $Y_n(p)\to+\infty$, and to zero if $Y_n(p)\to-\infty$. In particular, for a fixed real $a$,
+\[
+ \lim_{n\to\infty}P_n\left(\frac C{\sqrt n}-\frac a n\right)=
+ \begin{cases}1 & a<\mu,\\0 & a>\mu.\end{cases}
+\]
+Consequently $\lim_n P_n(C/\sqrt n)=1$.
+\end{maintheorem}
+
+\begin{proof}[Derivation of Theorems~\ref{thm:width} and \ref{thm:tails} from Theorem~\ref{thm:location}]
+For the lower bound we recall the stopped comparison from~\cite{II}. Halt the exposure after $M=O(n^{3/2})$ successes. The sparse-or-complete bound permits a cutoff for which the hitting probabilities $U,V$ at $p=p_n(u)$ and $q=p_n(v)$ tend to $u,v$. Writing $\mathcal A(U,V)=\sqrt{UV}+\sqrt{(1-U)(1-V)}$, the comparison gives
+\[
+ M(q-p)^2\ge-8p^2(1-q)\log\mathcal A(U,V).
+\]
+Now $\mathcal A(u,v)<1$ and $p\sqrt n\to C>0$. This gives the required lower order, with the numerical specialization proved in~\cite{II}. For the upper bound subtract the two formulas~\eqref{eq:location}. Both leading terms cancel.
+
+Each $Y_n(p_n(u))$ is bounded. If $Y_n(p)\to+\infty$, then for each fixed $u<1$ in the interior we eventually have $p>p_n(u)$, so $\liminf P_n(p)\ge u$. Let $u\uparrow1$. The other case follows by taking $u\downarrow0$. For the special rates, $Y_n(p)=n^{1/4}(\mu-a)$.
+\end{proof}
+
+\subsection*{Outline of the proof}
+The position of the median shifts by more than the entire width. We need the coefficient of this shift to an accuracy that detects its cancellation in differences of quantiles. We reduce an unbounded error to one exposure history. A martingale comparison bounds signed subgraph averages on that history, including products involving different rounds. In an expansion over distinct vertex labels, most terms gain a power of the size or decay under iteration. Reusing a vertex already present in the average produces two exceptional contributions, from a path of length two and a four-cycle. Computing them and accounting for occupied spines gives~\eqref{eq:mu}.
+
+\section{Reduction to a trajectory estimate}\label{sec:reduce}
+Set $t=N^{1/4}$, $\theta=t^{-2}$ and $c=t^2p$. Let $G_j$ be the graph on ordinary vertices after $j$ synchronous rounds, starting with $G_0=\varnothing$. In the next round query the previously untested trials available in $G_j$ on missing pairs, skipping a spine after its first success. This gives exactly the closure law~\cite{I}. Put $x_j=2|G_j|/t^6$, with $|G_j|$ denoting the edge count.
+
+Suppose the first assertion of~\eqref{eq:location} fails at a fixed $u$. For one sign $\sigma\in\{-1,1\}$ and each integer $i\ge1$, there are arbitrarily large sizes with
+\begin{equation}\label{eq:bad}
+ \sigma\bigl(p_n(u)-p\bigr)>0,\qquad
+ p=\frac C{t^2}-\frac\mu{t^4}+\frac{\sigma i}{t^5}.
+\end{equation}
+Choose one such size for each $i$, large enough for all the finite tests below and with $\lambda=t^{2^{-i}}\ge\max(i,\log t)$, $\log t\ge100$. Thus $c=C+O(\theta)$. When $\sigma=-1$ our target event is completion, of probability at least $u$. When $\sigma=1$ completion has probability at most $u$. By the sparse-or-complete estimate of~\cite{II}, for some fixed $K>10$ the event that the terminal graph has at most $K t^6$ edges then has probability at least $(1-u)/2$. This is our second target. In both cases the probability of the target is at least $\alpha=\min(u,(1-u)/2)>0$.
+
+\begin{proposition}\label{prop:path}
+For these sizes one can select histories consistent with the targets such that, uniformly for $j<N^2$ with $x_j\le2K$,
+\begin{align}
+ x_{j+1}&=C F(x_j)+O(t^{-2}),\label{eq:rough}\\
+ x_{j+1}&=c F(x_j)+\theta\mu F(x_j)+O_A(t^{-3})
+ \quad\text{if } |x_j-\xi|\le A/t.\label{eq:local}
+\end{align}
+Here $A$ is any fixed positive constant. The bounds hold eventually in $i$ and their constants are independent of $i$.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:location} assuming Proposition~\ref{prop:path}]
+By~\eqref{eq:tangent}, expansion at the double root gives
+\begin{equation}\label{eq:saddle}
+ CF(x)-x\ge\tfrac12(x-\xi)^2\quad(x\ge0),\qquad
+ \xi-CF(x)\ge\tfrac12(x-\xi)^2\quad(0\le x\le\xi).
+\end{equation}
+Indeed $CF''(x)\ge4C>1$ and, on the second interval, $\xi-CF(x)\ge 2C(\xi^2-x^2)$. At most $\binom N2$ rounds can strictly increase the edge count. On the lower side some step crosses $\xi$ from below. On the upper side there is a stationary step at $x_j\le2K$. The uniform estimate~\eqref{eq:rough} and~\eqref{eq:saddle} put either chosen step within $O(t^{-1})$ of $\xi$. In both cases
+\[
+ \sigma\bigl(x_{j+1}-CF(x_j)\bigr)\le0 .
+\]
+But~\eqref{eq:bad} and~\eqref{eq:local} imply $i F(x_j)\le O(1)$, impossible since $F\ge1$. This proves the formula with $N$. Since $N=n-2$, changing to $n$ in the two leading terms costs $O(n^{-3/2})$. Multiplication by $n$ gives the stated limit.
+\end{proof}
+
+\subsection{Conventions for estimates}
+Write $\Os(t^a)$ for a bound by $\lambda^m t^a$ with fixed $m$. An arbitrarily small fixed positive power of $t$ absorbs this extra factor. We must remove all such losses at order $t^{-3}$ in~\eqref{eq:local}. We may work along any free ultrafilter on the chosen sizes. It decides finitely many alternatives, including coincidences of labels and which time comes first. All patterns used at a given inductive step are fixed, while observation times and root positions may depend on the size. Uniformity is justified at the end of Section~\ref{sec:finish}.
+
+\section{A controlled history}\label{sec:history}
+\subsection{Innovations}
+For a spine $e$ put $z_e=1$ after success and $z_e=1-(1-p)^{-m_e}$ while missing, where $m_e$ counts its failed queries. Its initial value is zero. A query changes just one coordinate, and
+\[
+ (1-p)\bigl(1-(1-p)^{-m_e-1}\bigr)+p=1-(1-p)^{-m_e}.
+\]
+Retain the values at each completed round. Columns for future rounds temporarily hold the current values. A query changes one row of this array, preserving the conditional mean of the entire row.
+
+Write $A_j$ for adjacency, $B_j=t^2 A_j$, $Z_j=t^2 z_j$, $X_j=B_j-x_j$ and $d_j(u,v)$ for the ordinary codegree. A prime denotes the next round, and unprimed variables without a time label refer to round $j$. At the end of the sweep every still missing pair has failed exactly $f(d_j)$ trials in total. Consequently, off the diagonal,
+\begin{equation}\label{eq:response}
+ B'=Z'+(1-\theta B')R,\qquad R=t^2\bigl((1-p)^{-f(d)}-1\bigr).
+\end{equation}
+For an occupied spine the second term vanishes, including when the spine was present before this sweep.
+
+\subsection{A simultaneous choice of outcomes}\label{sec:choice}
+Set
+\[
+ D=1000(K+1)^6,\quad M=\lfloor Dt^6\rfloor,\quad H=8Dt^6/\alpha,\quad
+ \ell=(\log t)^8/t^2,\quad r=12\log t.
+\]
+At any stage let $G$ be the current graph, $U=\sum_e z_e$ and $m^*_e$ the total number of queries on $e$. Use the two quantities
+\[
+ Q=2M+U^2-U-\sum_e z_e^2,\qquad
+ L_{ab}=\sum_w \bigl(A(b,w)m^*_{aw}+A(a,w)m^*_{bw}\bigr)
+\]
+for distinct $a,b$, with loop query counts zero. The squares in each coordinate cancel in $Q$, so $Q$ preserves its mean. On the box $[-\ell,1]$ we have $z_e^2+z_e\le0$ for each missing pair, hence $Q\ge U^2+2(M-|G|)$. For every $a\ne b$, $\exp(d(a,b)/4-pL_{ab})$ is a supermartingale. In fact, if the possible codegree increase is $h\in[0,2]$, the cost increases by at least $h$ on either outcome and $1+p(e^{h/4}-1)\le e^{ph}$.
+
+Let $T$ be the sum of the tests in Section~\ref{sec:tests}. Each is affine in each row of the array, nonnegative on the box, and the total starting cost is at most $\alpha/4$. Consider
+\[
+ \frac QH+ e^{-r}\sum_{a\ne b}\exp\bigl(d(a,b)/4-pL_{ab}\bigr)+T .
+\]
+Its initial value is at most $2M/H+e^{-r}N^2+\alpha/4<\alpha$. At each query choose a branch keeping this quantity strictly below the conditional probability of the target event. Such a branch exists by conditional averaging. This choice uses the affine formulas even outside the box. We draw consequences only at stages where the requisite bounds hold.
+
+\begin{lemma}\label{lem:choice}
+On the selected history, whenever the array lies in the box, $U^2<H+2|G|$. If also $|G|\le M$, then the target is consistent with the exposed answers and
+\begin{equation}\label{eq:controls}
+ |U|<\sqrt H,\qquad d(a,b)\le4r+4pL_{ab},\qquad T<1.
+\end{equation}
+In particular, a stationary round satisfying these bounds realizes the target.
+\end{lemma}
+\begin{proof}
+Use the lower bound on $Q$ and nonnegativity of the other terms. With the budget in force the conditional probability is positive. When the graph has stopped changing, no completion of the unanswered trials can change the closure.
+\end{proof}
+
+\section{Signed subgraph estimates}\label{sec:tests}
+\subsection{Injective averages}
+Let $A$ be a finite set of vertex names, $R_0\subseteq A$ the roots and $E$ a set of distinct unordered pairs in $A$. For any product $\phi$ of edge functions write
+\[
+ \av{\phi}=N^{-|A\setminus R_0|}\sum_{\rho}\phi(\rho),
+\]
+summing over injective placements extending the specified placement of the roots. Isolated names remain in the average. For distinct root positions, $\av{1}=1+O(N^{-1})$. Adding a free vertex amounts to summing over unused positions and dividing by $N$. These are empirical averages on one graph history, with no averaging over the possible outcomes of the queries.
+
+\begin{lemma}\label{lem:moment}
+Suppose there are $a$ nonisolated free vertices and $b$ edges. Assign $d$ of the edges to incident free vertices, with load at most two at each vertex. For arbitrary edge times $j_e$ through the current round, the tests of Section~\ref{sec:choice} can enforce
+\begin{equation}\label{eq:signed}
+ \left|\av{\prod_{e\in E} Z_{j_e}(e)}\right|
+ \le \lambda t^{-2a+2b-d}.
+\end{equation}
+This holds simultaneously for all patterns on names below $i$ and all placements of the roots.
+\end{lemma}
+\begin{proof}
+We can first omit isolated free vertices, whose reintroduction costs a factor at most one. For each of the $b$ factors retain the requested column of the array, allowing repeated times. The case $b=0$ is immediate. For a row $y\in[-\ell,1]^b$ of unscaled observations choose a column $h$ uniformly. Set the other columns to zero and the chosen one to $b$ or $-b\ell$ with respective probabilities $(y_h+\ell)/(1+\ell)$ and $(1-y_h)/(1+\ell)$. This auxiliary row has mean $y$ and its probabilities are affine in the entire row. Take the auxiliary rows independently.
+
+Let $S$ denote the unnormalized injective sum in the $z$ variables. Each monomial uses a row at most once, so the auxiliary expectation of $S$ equals its observed value. For $m$ a power of two, $m\ge2$, Jensen's inequality bounds $|S|^m$ by the auxiliary expectation of $S^m$. The latter is affine in each input row, hence preserves its conditional mean at each query.
+
+At initial value zero, a row occurring just once kills a term. In a surviving product of $m$ copies let $V$ be the number of distinct free images and $E'$ the number of distinct actual edges. For each equality pattern there are at most $N^V$ placements and each distinct row contributes a factor $O_{m,b}(\ell)$. We claim
+\begin{equation}\label{eq:incidence}
+ 4V+md\le2ma+2E'.
+\end{equation}
+For each assigned edge occurrence of multiplicity $h$ at a vertex of multiplicity $g$, injectivity gives $2\le h\le g$. Charge $1-2/g$ to the vertex occurrence and $2/h$ to the edge occurrence. Their sum is at least one. Every free image occurs at least twice. The capacity bound makes the vertex charges at most $2ma-4V$, and the edge charges total at most $2E'$. This proves~\eqref{eq:incidence}.
+
+Since $N=t^4$, the initial moment is bounded by $t^{m(2a-d)}$ times a fixed power of $\log t$ and a constant. Divide the test by $(\lambda t^{2a-d})^m$. For each fixed $i$, take $m$ large enough that the saving $\lambda^{-m}$ pays for all root positions and all times up to $N^2$, polynomially many choices. The sum of initial prices is then arbitrarily small. A passing test gives $|S|\le\lambda t^{2a-d}$, and rescaling by $t^{2b}N^{-a}$ proves the lemma.
+\end{proof}
+
+\subsection{Absolute products and assignments}\label{sec:classes}
+In the unrooted case add tests of the average of $\prod_{e\in E}(z_e+\ell)$ in the live column, divided by $\lambda\ell^b$. They are nonnegative on the box, affine in each row and initially at most $1/\lambda$. Together with Lemma~\ref{lem:moment} their initial cost is at most $\alpha/4$ for our choice of sizes. At a time $J$ within the budget and box the envelope
+\[
+ \env(e)=Z_J(e)+2(\log t)^8+2D+1
+\]
+dominates $1$, $B_k$, $|Z_k|$ and $|X_k|$ for all $k\le J$. Expanding the product of envelopes about $Z_J+t^2\ell$ gives an $\Os(1)$ bound on its average for every fixed unrooted simple graph.
+
+For an edge set $E$ put $w(E)=2a-b$, counting only incident free vertices. Call $E$ assignable if all its edges can be assigned as above. The signed estimate for an assignable all-$Z$ pattern is $\Os(t^{-w})$. Every subset remains assignable with nonnegative $w$. Thus in the rooted case the same $\Os(1)$ absolute bound follows for assignable patterns by expanding about $Z_J$ and applying~\eqref{eq:signed} to all subsets.
+
+Say an assignment has \emph{slack} if for each designated free vertex we can choose an assignment loading it at most once. We use three deletion-stable classes. The last column applies to every nonempty edge subset $E'$.
+\begin{center}
+\begin{tabular}{clc}
+\toprule
+Class & Requirement & Lower bound\\
+\midrule
+1 & Slack, roots allowed & $w(E')\ge1$\\
+2 & Assignable, unrooted & $w(E')\ge2$\\
+3 & Slack, unrooted & $w(E')\ge3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Adding a fresh page with a free endpoint preserves slack. Assign both legs to the new vertex, or, to reserve one place there, assign one leg to the endpoint using the spare capacity there. The bounds on subsets follow by removing the fresh vertex, treating a subset consisting only of new legs separately.
+
+\section{Averages of centred edge products}\label{sec:counts}
+An edge is \emph{loose} if it belongs to no triangle of the pattern. Call a product \emph{mixed} if it has one $Z$ or $X$ on each edge, with $X$ allowed only on loose edges. Each factor may have its own observation time. The restriction on $X$ will be removed in Section~\ref{sec:collision}.
+
+Put $s=\sqrt t$, $\delta_j=cF(x_j)-x_{j+1}$ and $b_j=c(2+x_j^2)$. For distinct endpoints $u,v$ write
+\[
+ L_a=N^{-1} Z_j(ua)Z_j(va),\quad C_Z=\sum_a L_a,\quad
+ H_Z=\sum_{a\ne b} L_a L_b ,
+\]
+omitting the endpoints. Call a prefix through $J$ \emph{regular} if it satisfies the box and budget conditions of Lemma~\ref{lem:choice} and, for each $j<J$ and each pair,
+\begin{equation}\label{eq:reg}
+ |\delta_j|\le s^{-1},\qquad
+ \left|X'-Z'-b_j C_Z-\tfrac c2 H_Z\right|\le (1+B')/s .
+\end{equation}
+We work first on such a prefix and prove that it extends in Section~\ref{sec:extension}.
+
+\subsection{Termination of substitution}
+\begin{lemma}\label{lem:large}
+Let $h$ be an integer in $[0,7]$. A mixed average on an assignable unrooted pattern with $w\ge12h$ is $\Os(s^{-h})$. With roots the same holds if the pattern has slack and $h\le4$.
+\end{lemma}
+
+\begin{proof}
+Keep a set $S$ of temporarily fixed names, initially the roots. Put the factors already estimated in a weight depending only on $S$, bounded by $\Os(s^{-q})$ times a product of envelopes on distinct edges within $S$. Those edges are disjoint as an edge set from the active edges. In the rooted case keep their union with the active edges assignable, with slack while a positive saving is still required.
+
+For the active edges use $g=2(2b-2a-d)$, where $a$ counts incident vertices outside $S$, $b$ counts edges and $d$ counts the edges assigned outside $S$. Maintain $g\le-24h$ for the remaining demand $h$, aiming at $\Os(s^{-q-h})$. Initially $g=-2w$. At $h=0$ use the absolute product estimate. When only $Z$ remains, apply~\eqref{eq:signed} with $S$ fixed to obtain $\Os(s^g)$, then average the weight.
+
+Select an $X$ on $uv$. If both endpoints are in $S$, absorb the factor in the weight. If one endpoint outside $S$ has two active edges into $S$ including $uv$, fix it and absorb both edges. In the second case losing one free vertex and up to two assignments costs at most eight units of $g$, offset by deleting the two edges. Otherwise use~\eqref{eq:reg}, or $X_0=0$. The $Z'$ term needs no change of assignments. A fresh page replaces $uv$ by two $Z$ legs assigned to the new vertex. This cannot raise $g$, even for two distinct fresh pages. The error term costs $s^{-1}$, so we can decrease $h$ by one and fix both endpoints, losing at most sixteen units.
+
+It remains to consider a page at an old name $a$. At least one leg $e$ is absent by looseness. We can choose it outside the weight with a free endpoint. Indeed, if a leg is already in the weight or has only root endpoints, both its names are in $S$. If the other leg is also present or has only root endpoints, one of the two absorption cases applies. Now
+\[
+ |L_a|\le t^{-2}\env(e)=s^{-4}\env(e)
+\]
+since $|Z|\le t^2$ on the other leg. Fix $u,v,a$ at cost at most 24. Reduce $h$ by four, stopping at zero. With roots the available slack permits the extra edge, and there is now no further demand. For one old and one fresh page write the sum over fresh positions as $C_Z$ minus its old terms. With both endpoints held fixed $C_Z=\Os(1)$ by the absolute estimate on a two-leg path. A product of two old terms needs only the first saving since $|L_a|\le1$. Each branch reduces the number of $X$ factors. This finishes the induction.
+\end{proof}
+
+\subsection{The recurrence at a leaf}\label{sec:leaf}
+Take a loose $uv$ at time $j+1$ and let $\Pi$ be the product on the remaining edges. For each unused position $z$ define
+\[
+ T_z=B_j(uz)B_j(vz)-x^2=x\bigl(X_j(uz)+X_j(vz)\bigr)+X_j(uz)X_j(vz).
+\]
+Let $T_1=N^{-1}\sum_z T_z$ and $T_2=N^{-2}\sum_{z\ne y}T_zT_y$, with both sums on unused positions. Write $d_0$ for the number of common neighbours there. The absolute estimate with $u,v$ fixed gives $d=\Os(1)$, since $N^{-1}B_j(uz)B_j(vz)$ is the indicator of a common neighbour. Thus
+\begin{equation}\label{eq:fresh}
+ f(d_0)=F(x)+(2+x^2)T_1+\tfrac12 T_2+\Os(t^{-4}).
+\end{equation}
+Indeed $d_0(d_0-1)$ counts ordered pairs of distinct pages. Substitute $x^2+T_z$ for each product of legs. Replacing the fraction of available positions by one costs $O(1/N)$ times $\Os(1)$ even after the first choice.
+
+For later use, Taylor expansion in $p$ gives, with $f=f(d)$,
+\begin{equation}\label{eq:odds}
+ R=cf+\theta c^2 f(f+1)/2+\Os(\theta^2).
+\end{equation}
+The third derivative before scaling is bounded by $f(f+1)(f+2)(1-p)^{-f-3}=\Os(1)$ since $pf=o(1)$. In classes 1 and 2, combining~\eqref{eq:response}, \eqref{eq:fresh} and~\eqref{eq:odds} yields
+\begin{equation}\label{eq:insert}
+ \av{\Pi\left(X'(uv)-Z'(uv)-\delta_j-b_jT_1-\tfrac c2 T_2\right)}=\Os(\theta).
+\end{equation}
+The occupation term carries $\theta B'$ and uses the original edge set. Each old page requires an absent leg, whose indicator is $\theta B_j$ on that leg. With roots we can use slack to assign it. If the only absent leg had two root endpoints, the other endpoint of the spine would have two edges to roots, contradicting slack. Without roots the absolute estimate needs no assignment.
+
+\begin{lemma}\label{lem:mixed}
+On a regular prefix, nonempty mixed averages in classes 1 and 2 are respectively $\Os(t^{-1})$ and $\Os(t^{-2})$. Also $\delta_j=\Os(t^{-2})$ for $j<J$.
+\end{lemma}
+\begin{proof}
+Descend in $w$ from Lemma~\ref{lem:large}, and for fixed $w$ induct on the number of $X$ marks. For all $Z$ use~\eqref{eq:signed}. If $uv$ carrying $X$ is an isolated component with both endpoints free, sum first over $u,v$. With diagonal adjacency set to zero the unrestricted sum of $X$ vanishes by the definition of $x$. Removing the diagonal and a fixed number of forbidden rows and columns costs $\Os(N^{-1})$ after normalization, by the absolute estimate with one endpoint fixed.
+
+Otherwise take $u$ to be a root or incident to a remaining edge. Apply~\eqref{eq:insert}. Deleting $uv$ adds one to $w$, except that two units are lost if $v$ becomes an isolated free vertex. A new position carrying one leg adds one, and one carrying two adds zero, with two extra units recovered if $v$ is used again. The new legs are loose since $uv$ is absent. A new position cannot put any old edge in a triangle. The assignment and subset bounds of Section~\ref{sec:classes} persist. Thus every nonconstant fresh term raises $w$ except when $v$ was a free leaf and exactly one leg, from $u$, is used. Swapping the new name and $v$ gives the original average with its $uv$ time decreased by one and coefficient
+\begin{equation}\label{eq:echo}
+ a_j=c x_j(2+x_j^2)(1-|A|/N).
+\end{equation}
+The last factor counts the unused position of the now isolated name.
+
+For $x_j\le0.64$ eventually $0\le a_j\le2/3$. Above this level, $\xi<0.63$, \eqref{eq:reg} and~\eqref{eq:saddle} give $x_{j+1}-x_j\ge1/40000$. Since $x_j\le2D$, only a bounded final segment admits larger multipliers, all bounded. Starting from $X_0=0$, the geometric sum preserves a uniform error bound. This argument applies with the other times held fixed, even when they are later than the time being decreased.
+
+Initially $|\delta_j|\le s^{-1}$, giving $\Os(s^{-1})$ for both classes by this induction. In class 2 the remaining product in the nonisolated case is nonempty. Hence $\delta_j\av{\Pi}=\Os(s^{-2})$. Repeat the induction with this improved bound. Averaging $f(d)$ amounts to counting paths of length two and four-cycles. On expanding $B=x+X$ the nonconstant terms are class 2, so $\av{f(d)}=F(x)+\Os(s^{-2})$. Here and below the outer average is over distinct ordered endpoints with normalization $N^{-2}$. By~\eqref{eq:response},
+\begin{equation}\label{eq:mean}
+ x'=\frac{2U'}{t^6}+\av{R}-\theta\av{B'R}.
+\end{equation}
+The first term is $O(t^{-3})$ by~\eqref{eq:controls}, and $\av{B'}=x'=O(1)$. Thus~\eqref{eq:odds} improves the bias to $\Os(s^{-2})$. Run the same two inductions once more to obtain $\Os(s^{-2})$ in class 1 and $\Os(s^{-4})$ in class 2 and for the bias.
+\end{proof}
+
+\subsection{Extending the regular prefix}\label{sec:extension}
+\begin{lemma}\label{lem:extend}
+Eventually, if $j<N^2$ and $x_j\le2K$, the prefix through $j+1$ is regular and all its codegrees on distinct pairs are at most $(\log t)^2$.
+\end{lemma}
+
+\begin{proof}
+Call a prefix satisfying both conditions valid. The empty prefix is valid. Suppose the prefix through $j$ is valid. We verify the next step in three stages.
+
+\emph{Box and budget.} A missing pair has at most $f((\log t)^2)$ queries in total through the new sweep. The size of its negative innovation is $O((\log t)^4/t^2)<\ell$. Earlier observations stay in the box. Before verifying the new budget, Lemma~\ref{lem:choice} and $|G'|\le N^2/2$ give $2|U'|/t^6=O(t^{-2})$. Drop the nonnegative deduction in~\eqref{eq:mean} and apply Lemma~\ref{lem:mixed} at time $j$. We obtain $x'\le cF(x)+o(1)$, strictly below $2D$ by the choice of $D$. This verifies the budget. Now $2|U'|/t^6=O(t^{-3})$ and $\av{B'R}=\Os(1)$, so $|\delta_j|=\Os(t^{-2})$.
+
+\emph{Pairs.} If $uv$ is still missing it has been absent throughout. Expand $d$ with the two endpoints fixed using $B=x+X$. Single legs are of class 1. In the two-leg product replace each $X$ in turn by $Z$ using~\eqref{eq:response} and~\eqref{eq:fresh}. The two-leg product itself need not have slack. But for a substitution on $ua$ the only possible old page $v$ gives zero because $uv$ is absent. After deleting $ua$ the other leg $va$ has slack, and all fresh terms have class 1 with the new marks loose. The occupation error uses the original assignable pair of legs. Thus
+\[
+ d=x^2+C_Z+\Os(t^{-1}),\qquad C_Z^2-H_Z=d+\Os(t^{-2}).
+\]
+For the latter identity use $Z^2=t^2B+(B-Z)^2$ since $B(B-Z)=0$. Here $B-Z=\Os(1)$ pointwise by the box. The terms with one factor $B$ on expanding the diagonal sum are bounded by the rooted row estimate. Substitution in $f$ now gives
+\[
+ f(d)=F(x)+(2+x^2)C_Z+\tfrac12 H_Z+\Os(t^{-1}).
+\]
+This proves~\eqref{eq:reg} on missing pairs. On an occupied pair $X'-Z'=-x'$ and $B'=t^2$. Since $C_Z,H_Z=\Os(1)$ by the absolute estimates, the allowance in~\eqref{eq:reg} suffices.
+
+\emph{Codegrees.} In $p L_{ab}$ bound the contribution through $w$ by $p A'(bw) f(d_j(a,w))$ and the term with $a,b$ exchanged. Remove $b$ from the common-neighbour count at cost at most a factor three, using $f(z+1)\le3f(z)$. Since $p A'(bw)=cB'(bw)/N$, we can expand into injective averages with roots $a,b$, the edge $bw$ and up to two pages on $aw$. The first edge has slack, the fresh pages preserve it, and all edges are loose. Expanding each $B$ about its own mean and applying Lemma~\ref{lem:mixed} on the extended regular prefix bounds the sum by $O(1)$. Thus~\eqref{eq:controls} yields $d'(a,b)\le48\log t+O(1)\le(\log t)^2$.
+
+If some eligible extension failed along a subsequence, select the first failure and, where necessary, a violating pair. All estimates above apply to these choices. This proves the induction since the eligible rounds form an initial segment.
+\end{proof}
+
+\section{Reusing vertices of the pattern}\label{sec:collision}
+We now work without roots. A \emph{raw product} has arbitrary marks $B,X,Z$ at any times on the regular prefix. We say $X$ and $Z$ are centred marks. An indicator on a previously marked edge satisfies
+\begin{equation}\label{eq:collapse}
+ B_k(e) A_j(e)=B_{\min(j,k)}(e).
+\end{equation}
+The same replacement with $X_k$ or $Z_k$ on the left has error $\Os(\theta)$ after averaging against other distinct raw edges and any pointwise $\Os(1)$ factor. Indeed, the difference from $B_k$ is $\Os(1)$ pointwise, and $A_j=\theta B_j$. If $e$ was absent, inserting its indicator already gives this saving.
+
+\begin{lemma}\label{lem:cancel}
+In a class 2 pattern, a loose edge carrying a centred mark makes the raw average $\Os(\theta)$. The same conclusion holds with a fixed polynomial in $d_j(u,v)$ as an additional factor, provided the specified edge differs from $uv$ and stays loose after adjoining $uv$.
+\end{lemma}
+
+\begin{proof}
+First omit the polynomial. Keep the specified edge and choose a set covering all edges in triangles. Induct on this set by strict inclusion. At a fixed set expand $B=x+X$, and induct on the number of $X$ marks on triangle edges. If all $X$ are loose use Lemma~\ref{lem:mixed}. Otherwise choose an $X'$ on a triangle and replace it by $Z'+cf(d)-x'$ using~\eqref{eq:response} and~\eqref{eq:odds}. The error is $\Os(\theta)$ in the average by the absolute estimates. The $Z'$ term decreases the inner count.
+
+In the other terms delete that edge, then expand $f$ in distinct pages. The legs of each fresh page are loose because its spine was deleted. An old page with a missing leg costs $\Os(\theta)$. If both legs already occur, use~\eqref{eq:collapse} twice. Neither leg can be the specified edge, since together with the deleted edge they formed a triangle. Thus we can drop the deleted edge from the covering set. This proves the first claim.
+
+For the polynomial use falling powers of the codegree and expand into distinct pages. Fresh pages preserve class 2. An old page touching the specified edge has a missing leg by the hypothesis on $uv$. Otherwise reduce repetitions by~\eqref{eq:collapse} and use the first claim. In particular a loose $B_k$ can be replaced by $x_k$ at averaged cost $\Os(\theta)$.
+\end{proof}
+
+\subsection{The terms that survive}\label{sec:old}
+In a triangle-free class 3 pattern with at least two edges, all marked $X$ or $Z$, take an edge $uv$ with $u$ incident to a remaining edge. As before write $\Pi$ for the other factors. For each old name $a\ne u,v$ put $I_a=A_j(ua) A_j(va)$. Since $I_a^2=I_a$ we have exactly
+\begin{equation}\label{eq:reuse}
+ f(d)-f(d_0)=(2+d_0)\sum_a I_a+\tfrac12\sum_{a\ne b}I_a I_b .
+\end{equation}
+Each old page has a missing leg, and different old pages require distinct missing legs. Thus the double sum costs $\Os(\theta^2)$ against $\Pi$. In the first sum replace $d_0$ by $x^2$ to the same accuracy. Indeed, insert one missing leg as $\theta B_j$, collapse any repeated factor and expand the unused page in $d_0$. Its new legs are loose because $uv$ was deleted. The other edges admit an assignment, since the slack of class 3 permits one extra edge, and the lower bound on $w$ falls by at most one. Lemma~\ref{lem:cancel} therefore gives the additional saving.
+
+The response term of order $\theta$ is $\theta(c^2 f(f+1)/2-c B'f)$. In its product with $\Pi$, a remaining edge stays loose even after restoring $uv$, so Lemma~\ref{lem:cancel} again gives $\Os(\theta^2)$ for the average. The same holds for $\delta_j\av{\Pi}$ by Lemma~\ref{lem:mixed}. Only $b_j\sum_a I_a$ need be kept in addition to the fresh terms and $Z'$.
+
+\begin{lemma}\label{lem:border}
+For triangle-free class 3 mixed products with $w\ge5$ the average is $O(t^{-3})$. In the above setting with $w=4$ we have
+\begin{equation}\label{eq:border}
+ \av{\Pi\left(X'(uv)-Z'(uv)-\gamma_j X_j(uv)-b_j\sum_a I_a\right)}=O(t^{-3}),
+\end{equation}
+where the coefficient $\gamma_j$ is $a_j$ in~\eqref{eq:echo} if $v$ is a leaf, and zero otherwise.
+\end{lemma}
+\begin{proof}
+Suppose only $ua$ already occurs. Inserting $va$ gives $\theta$, and after collapsing $ua$ all the other original marks in $\Pi$ are still centred. If none of these is loose, each belongs to a triangle using $va$. Every incident vertex other than $v,a$ is then joined in the original pattern to both $v$ and $a$, including $u$ by the original edges $uv,ua$. Thus with $a_0$ incident vertices there were at least $2(a_0-2)$ edges, giving $w\le4$. For $w\ge5$ Lemma~\ref{lem:cancel} supplies the extra saving. The other orientation is symmetric, and two missing legs already suffice.
+
+Repeat the descent of Section~\ref{sec:leaf}. Fresh terms remain triangle-free. Now $\Os(s^{-7})$ at the start and $\Os(\theta^2)$ for insertion errors are both $O(t^{-3})$ without a loss. The all-$Z$ case follows from~\eqref{eq:signed}. This proves the first assertion. At $w=4$ all the strictly increasing terms are covered by it. Retaining the leaf term and old pages proves~\eqref{eq:border}.
+\end{proof}
+
+\section{The coefficients near the double root}\label{sec:coeff}
+Let $t^{-1}\le\eps=O(1)$ and write $g\simeq h$ for $g-h=O(\eps)$, with no factor of $\lambda$. A time $j$ is admissible if $j\le J$ and $x_j\simeq\xi$. Unless otherwise stated the times in this section are arbitrary admissible times, possibly different on each edge. Extra isolated names do not change any coefficient, since the relative normalization error is $O(N^{-1})$.
+
+The minimum of two admissible times is admissible. The predecessor of a positive admissible time is also admissible. Indeed, Lemma~\ref{lem:mixed} gives $x'-CF(x)=\Os(t^{-2})$, while
+\[
+ CF(x)-\xi=S(x)(x-\xi),\quad
+ S(x)=C(x+\xi)\bigl(2+(x^2+\xi^2)/2\bigr)\ge\tfrac23(x+0.62).
+\]
+The successor is admissible when it is in the prefix. If time zero is admissible then $1=O(\eps)$, so a vanishing time-zero mark is compatible with any fixed coefficient at this precision. We use
+\[
+ \beta=C(2+\xi^2),\qquad \beta\xi=\tfrac12,\qquad b_j\simeq\beta,\qquad a_j\simeq\tfrac12.
+\]
+
+\subsection{Two edges at different times}\label{sec:wedge}
+For the path $v,u,a$ define $\D(Y_j,M_k)=t^2\av{Y_j(uv)M_k(ua)}$.
+\begin{lemma}\label{lem:wedge}
+For all admissible $j,k$,
+\begin{equation}\label{eq:wedge}
+ \D(Z_j,Z_k)\simeq0,\quad
+ \D(X_j,Z_k)\simeq\D(Z_j,X_k)\simeq\xi,\quad
+ \D(X_j,X_k)\simeq3\xi .
+\end{equation}
+\end{lemma}
+\begin{proof}
+The all-$Z$ assertion follows from $w=4$ and~\eqref{eq:signed}. In~\eqref{eq:border} for $uv$ the only old name with a leg already present is $a$. The missing leg $va$ inserts $\theta B_j(va)$ and the repeated leg $ua$ yields $B_{\min(j,k)}(ua)$ by~\eqref{eq:collapse}. Their product has mean $\simeq\xi^2$ by Lemma~\ref{lem:cancel}. Thus for $M=X,Z$ we obtain
+\begin{equation}\label{eq:wrec}
+ \D(X_{j+1},M_k)-a_j\D(X_j,M_k)
+ \simeq\D(Z_{j+1},M_k)+\xi/2 .
+\end{equation}
+
+We justify solving this recurrence at the stated precision. Hold $k$ fixed and put
+\[
+ z=t^{-1}+|x_k-\xi|,\qquad g_j=z+|x_j-\xi|.
+\]
+At each step use $\eps=g_{j+1}$. The secant bound and $|x'-CF(x)|\le1/(10t)$ give $g_j/g_{j+1}\le4$. For $x_j\le0.64$, using $c\le0.34$ in~\eqref{eq:echo} gives $0\le a_j\le3/5$ and $a_j\le(2/3)S(x_j)$. In particular
+\[
+ a_jg_j\le(3/5)z+(2/3)(|x_{j+1}-\xi|+z/10)=(2/3)g_{j+1}.
+\]
+For $M=Z$ subtract the constant $\xi$ from both path values involving $X$ and divide the recurrence by $g_{j+1}$. The new error is bounded since $a_j=1/2+O(g_{j+1})$. The initial ratio is bounded as $g_0\ge\xi$, and only the bounded final segment of Section~\ref{sec:leaf} can lack contraction. The resulting bound is $|\D(X_j,Z_k)-\xi|=O(g_j)$ for every $j$. Interchange the two edges for $\D(Z_j,X_k)$. For $M=X$ the right side of~\eqref{eq:wrec} is now $3\xi/2+O(g_{j+1})$. Subtract $3\xi$ and repeat. When $j,k$ are admissible, $g_j=O(\eps)$ as required.
+\end{proof}
+
+\subsection{A triangle and two pages}\label{sec:pages}
+Let $G$ be a raw product of class 2 containing the spine $uv$ and not using the name $a$. Denote by $\av{G\mid LM}$ the average after placing marks $L,M$ on $ua,va$. Suppose that $\av{G}\simeq w_0$, and that changing the spine mark to $B$ at any admissible time gives mean $\simeq z_0$. Here $w_0,z_0$ are fixed.
+
+\begin{lemma}\label{lem:wing}
+For a centred mark $M$ on $va$ one has
+\begin{align}
+ \av{G\mid XM}-\av{G\mid ZM}&\simeq z_0/2,\label{eq:wing}\\
+ \av{G\mid BB}&\simeq\av{G\mid ZZ}+z_0+\xi^2 w_0.\label{eq:page}
+\end{align}
+The $X$ and $Z$ on the first leg in~\eqref{eq:wing} have the same time.
+\end{lemma}
+\begin{proof}
+Substitute on $ua$ at its predecessor time using~\eqref{eq:response}. The time-zero case is immediate. Upon deleting $ua$, the other leg $va$ is loose. The constant terms and the fresh-page terms therefore vanish to the required accuracy by Lemma~\ref{lem:cancel}. Among old names only $v$ can have both legs already present, because $a$ has no other neighbours. Every other old page has a missing leg and costs $\Os(\theta)$.
+
+For $v$ the change in $cf$ is $c(2+d_0)A(uv)A(va)$ up to the preceding errors. Collapse both indicators using~\eqref{eq:collapse} and replace $d_0$ by $x^2$ at the predecessor time. This last replacement follows by expanding the fresh page, whose legs are loose because $ua$ is absent. The resulting $B$ on $va$ is also loose, so its contribution factors as $\xi$ to our precision. The spine is now marked $B$ at a minimum of admissible times. This gives $\beta\xi z_0=z_0/2$. For~\eqref{eq:page} expand $B=x+X$ on both legs. A solitary $X$ is loose. Apply~\eqref{eq:wing} once on each leg of the $XX$ term.
+\end{proof}
+
+Write $\tr(K,L,M)$ for the unscaled triangle mean with spine $K$ and legs $L,M$. Applying~\eqref{eq:wing} to the $X$ part of $B$ in $\tr(B,Z,Z)$, with a $Z$ edge as the temporary spine, gives $\xi/2$ since the all-$Z$ term is negligible by~\eqref{eq:signed}. The scalar part multiplies two loose $Z$ marks. Further applications of Lemma~\ref{lem:wing} give
+\begin{equation}\label{eq:tri}
+ \begin{aligned}
+ \tr(B,Z,Z)&\simeq\xi/2,& \tr(B,X,Z)=\tr(B,Z,X)&\simeq\xi,\\
+ \tr(B,X,X)&\simeq3\xi/2,& \tr(B,B,B)&\simeq\xi^3+3\xi/2,\\
+ \tr(Z,B,B)&\simeq\xi .
+ \end{aligned}
+\end{equation}
+The equality between the mixed entries interchanges the corresponding times as well.
+
+For two distinct ordered pages, first take the spine and first page all marked $Z$. In~\eqref{eq:page} the background mean and the term with both pages marked $ZZ$ vanish to the required accuracy. This gives $\av{Z\mid ZZ,BB}\simeq\xi/2$. Now interchange the pages and apply~\eqref{eq:page} again to obtain
+\[
+ \av{Z\mid BB,BB}\simeq\xi/2+(\xi^3+3\xi/2)+\xi^2\cdot\xi=2\xi^3+2\xi.
+\]
+Consequently the innovation at the next round paired with the current number of trials satisfies
+\begin{equation}\label{eq:zf}
+ \av{Z'f(d)}=\av{Z'}+2\av{Z'\mid BB}+\tfrac12\av{Z'\mid BB,BB}
+ \simeq3\xi+\xi^3 .
+\end{equation}
+Here the legs refer to the current round. The different times on the legs and spine are essential.
+
+\subsection{The four-cycle}
+Let $\mathcal C(K,L,M,H)$ be $t^2$ times the average on the four edges $uv,ua,ab,vb$ in that order. Use only centred marks at a common admissible time. The all-$Z$ value is $\simeq0$ by~\eqref{eq:signed}. When changing the first $Z$ to $X$, there is no leaf term in~\eqref{eq:border}. For old page $a$ insert the missing $va$ and collapse $ua$. The latter is now loose, contributing $\xi$, and the remaining three factors form a triangle. Old page $b$ gives the other triangle. Since $\beta\xi=1/2$,
+\[
+ \mathcal C(X,L,M,H)-\mathcal C(Z,L,M,H)
+ \simeq\tfrac12\bigl(\tr(B,H,M)+\tr(B,L,M)\bigr).
+\]
+Rotate this identity and use~\eqref{eq:tri}. The four successive values are
+\[
+\begin{array}{c|cccc}
+ (K,L,M,H)& XZZZ & XXZZ & XXXZ & XXXX\\ \hline
+ \mathcal C+O(\eps) & \xi/2 & 5\xi/4 &5\xi/2&4\xi
+\end{array}
+\]
+Let $P_2(B)$ and $C_4(B)$ denote the unscaled path and four-cycle averages with every edge marked $B$. Expanding $B=x+X$ gives
+\begin{equation}\label{eq:cycle}
+ t^2(P_2(B)-x^2)\simeq3\xi,\qquad
+ t^2(C_4(B)-x^4)\simeq4\xi+12\xi^3.
+\end{equation}
+Indeed a single $X$ or two opposite $X$ marks give the isolated-component estimate. Three $X$ marks give a path with $w=5$, covered by Lemma~\ref{lem:border}. The four adjacent pairs give $4\xi^2\cdot3\xi$ by~\eqref{eq:wedge}. It follows that
+\begin{align}
+ \av{f(d)}&=1-N^{-1}+2P_2(B)+\tfrac12 C_4(B),\notag\\
+ t^2\bigl(\av{f(d)}-F(x)\bigr)&\simeq 8\xi+6\xi^3.\label{eq:fmean}
+\end{align}
+
+\section{Identification of the shift}\label{sec:finish}
+With $(d)_q=d(d-1)\cdots(d-q+1)$, direct expansion gives
+\[
+ f(d)^2=1+8(d)_1+\tfrac{19}2(d)_2+3(d)_3+\tfrac14(d)_4 .
+\]
+Each $(d)_q$ counts $q$ distinct ordered pages on a pair without the spine factor. The corresponding graph of legs has class 2 and all its edges are loose. Expand each $B=x+X$ and use Lemma~\ref{lem:mixed}. Consequently
+\begin{equation}\label{eq:second}
+ \av{f(d)^2}\simeq P(\xi),\qquad
+ P(y)=1+8y^2+\tfrac{19}2 y^4+3y^6+\tfrac14 y^8.
+\end{equation}
+
+\begin{proof}[Proof of Proposition~\ref{prop:path}]
+By Lemma~\ref{lem:extend} we may use the preceding estimates through $j+1$ for each eligible $j$. In~\eqref{eq:mean} there are two contributions besides the scalar innovation. By~\eqref{eq:odds}, \eqref{eq:fmean} and~\eqref{eq:second} the first is given by
+\[
+ t^2\bigl(\av R-cF(x)\bigr)
+ \simeq C(8\xi+6\xi^3)+\tfrac{C^2}2\bigl(P(\xi)+F(\xi)\bigr).
+\]
+The deduction for occupied spines is just as important. Since $\av{B'}=O(1)$ and $B'\ge0$, use~\eqref{eq:response} to get
+\begin{align*}
+ \av{B'R}&=c\av{B'f}+\Os(\theta)
+ =c\av{Z'f}+c^2\av{f^2}+\Os(\theta)\\
+ &\simeq C(3\xi+\xi^3)+C^2P(\xi)
+\end{align*}
+by~\eqref{eq:zf}. The scalar innovation multiplied by $t^2$ is $O(t^{-1})$ by~\eqref{eq:controls}. Subtraction gives
+\begin{equation}\label{eq:constant}
+ t^2(x'-cF(x))\simeq B_*,
+ \qquad B_*=5C\xi(1+\xi^2)-\tfrac{C^2}2\bigl(P(\xi)-F(\xi)\bigr).
+\end{equation}
+Put $y=\xi^2$. Substituting $C=\xi/F(\xi)$ and reducing powers of $y$ by $3y^2+4y-2=0$ gives
+\begin{equation}\label{eq:shift}
+ \frac{B_*}{F(\xi)}=\frac{77}{64}-\frac{177}{128}\xi^2
+ =\frac{272-59\sqrt{10}}{128}=\mu .
+\end{equation}
+In particular $0.667387641016<\mu<0.667387641017$.
+
+First take $\eps=1$. Every eligible $j$ is admissible and~\eqref{eq:constant} gives a bounded scaled error. Since $c-C=O(t^{-2})$, this proves~\eqref{eq:rough}. Next take $\eps=t^{-1}$ when $|x_j-\xi|\le A/t$. Then $B_*=\mu F(x_j)+O_A(t^{-1})$, so~\eqref{eq:constant} gives~\eqref{eq:local}.
+
+For clarity, each bound above was proved for arbitrary choices of eligible times along any free ultrafilter. If no uniform eventual constant existed for either estimate, choose a subsequence with scaled errors exceeding $1,2,\ldots$ and at each size choose an eligible time maximizing the absolute error. These maxima exist because the time range is finite. A free ultrafilter on this subsequence contradicts the corresponding bound. The same selection applies to the earlier uniform estimates on a prefix. Finally, at the end of the last eligible sweep the budget and box still hold. Lemma~\ref{lem:choice} permits an extension consistent with the target. This proves the proposition.
+\end{proof}
+
+\section{Finite-size checks}\label{sec:data}
+We simulated the minimum trial probability at which closure is complete. Give each spine $e$ an independent exponential variable $E_e$ of mean one. At hazard $h=-\log(1-p)$ add a missing edge as soon as $E_e\le h f(d)$. Indeed, after $m$ failed trials the conditional probability of surviving $q$ further trials is $\exp(-hq)=(1-p)^q$. Induction over the exposure gives the correct law at each fixed $p$. Using the same exponential variables at different hazards gives a monotone coupling, which need not agree jointly with a uniform label on each book.
+
+When the process stalls, increase $h$ to the least remaining $E_e/f(d)$. At completion record $1-e^{-h}$. The recorded threshold has distribution function $P_n$ and takes values among finitely many continuous random variables. For $m$ repetitions use order statistic $\lceil m u\rceil$ for $\widehat p_n(u)$. Table~\ref{tab:runs} reports the estimates of
+\[
+ W_n=n^{5/4}\bigl(p_n(0.9)-p_n(0.1)\bigr),\qquad
+ S_n=n\bigl(p_n(0.5)-C/\sqrt n\bigr).
+\]
+Note the sign convention, $S_n\to-\mu$.
+
+\begin{table}[htbp]
+\caption{Complete closure in 34,700 simulated runs. Here $n=N+2$.}\label{tab:runs}
+\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$N$ & $m$ & $\widehat W_n$ & Interval for $W_n$ & $\widehat S_n$ & Interval for $S_n$\\
+\midrule
+128 & 8000 & $10.232$ & $[9.779,10.758]$ & $1.403$ & $[1.351,1.451]$\\
+256 & 8000 & $11.173$ & $[10.666,11.756]$ & $0.498$ & $[0.450,0.543]$\\
+512 & 8000 & $7.554$ & $[7.049,8.116]$ & $-0.477$ & $[-0.487,-0.464]$\\
+1024 & 5000 & $2.337$ & $[2.166,2.496]$ & $-0.664$ & $[-0.673,-0.655]$\\
+2048 & 2500 & $1.937$ & $[1.790,2.108]$ & $-0.701$ & $[-0.710,-0.691]$\\
+3072 & 1000 & $1.714$ & $[1.532,1.963]$ & $-0.695$ & $[-0.705,-0.684]$\\
+4096 & 1000 & $1.719$ & $[1.519,1.941]$ & $-0.699$ & $[-0.708,-0.686]$\\
+6144 & 600 & $1.776$ & $[1.561,2.126]$ & $-0.687$ & $[-0.701,-0.672]$\\
+8192 & 600 & $1.617$ & $[1.338,1.969]$ & $-0.686$ & $[-0.700,-0.679]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For each $u$ choose ranks $r,s$ so that both tails $\Prob(B<r)$ and $\Prob(B\ge s)$ for $B\sim\mathrm{Bin}(m,u)$ are at most $1/1080$. Taking differences of opposite endpoints for $W_n$ and rounding intervals outwards gives simultaneous coverage of at least $95\%$ by a union bound on $54$ tails under independent exact sampling. The intervals measure sampling uncertainty only. The code uses floating point arithmetic and pseudorandom draws.
+
+The empirical median crosses the leading prediction between $N=256$ and $512$. Even at $N=8192$ its scaled displacement differs detectably from $-\mu$. A limit for $W_n$, or for $P_n(C/\sqrt n-\mu/n+y n^{-5/4})$ at any fixed $y$, remains undetermined by our argument. The table is independent of the proof.
+
+\section{Formal verification}\label{sec:lean}
+\small
+The Lean~4 source, both language versions of this paper and the numerical checks are available at
+\begin{center}
+\url{https://github.com/xiyan-621/triadic-threshold}
+\end{center}
+Each language version is a single \LaTeX{} source file with its own bibliography and table.
+
+\subsection{Statements}
+Import \file{Triadic} and open the namespace \lean{Triadic}. The formal parameter in \texttt{bookQuantile 2 u n} counts pages, so two means $r=4$. The reduction from actual page sets to numbered trials is \lean{book_probability_eq}. The finite probability law is a sum of weights over independent trials. Theorems~\ref{thm:location}--\ref{thm:tails} use this law.
+
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item \lean{r4_second_order} gives~\eqref{eq:location} in $N$. The bound in $n$ and the signed displacement limit are \lean{r4_position_bound} and \lean{r4_shift_limit}. The identities for $\mu$ are \lean{Fine.correction_exact} and \lean{Fine.correction_bounds}.
+\item \lean{r4_window} gives~\eqref{eq:width} for every fixed interior pair. Its decile specialization is \lean{r4_decile_window}. The Lean expression for $n^{5/4}$ is the product of $n$ and its iterated square root.
+\item \lean{r4_above_window} and \lean{r4_below_window} give the two limits in Theorem~\ref{thm:tails}. The specializations are \lean{r4_offset_one}, \lean{r4_offset_zero} and \lean{r4_at_critical}.
+\end{itemize}
+
+In the internal indexing, $m$ corresponds to $n=m+3$, so $t^4=m+1$. The reduction \lean{Fine.common_shift} takes an expansion as a hypothesis. The proof of this hypothesis is \lean{Fine.expansion_proved}, used explicitly by \lean{r4_second_order} and \lean{r4_window}. In intermediate estimates an integer exponent $d$ represents $s^d=t^{d/2}$. The predicate \lean{Fine.Cut.O} allows a fixed power of $\lambda$, while \lean{Fine.Cut.H} uses a constant.
+
+\subsection{File map}
+Each entry links to a source module in the \file{Triadic} directory.
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.31\linewidth}p{0.64\linewidth}@{}}
+\toprule
+Argument & Selected modules\\
+\midrule
+Model and lower bound & \src{Rounds}, \src{GapLimit}, \src{Information}, \src{Deciles}\\
+Trajectory reduction & \src{Tower}, \src{Boundary}, \src{Drift}, \src{WindowCriterion}\\
+Exposure and tests & \src{RoundPath}, \src{History}, \src{Incidence}, \src{SignedTest}\\
+Mixed averages & \src{WideEstimate}, \src{Echo}, \src{CountTransfer}, \src{FirstCounts}\\
+Regular prefixes & \src{SafeNext}, \src{RootPaths}, \src{ClosePairs}, \src{EveryStep}\\
+Reused vertices & \src{Cancel}, \src{OldCorrection}, \src{HighCounts}, \src{Borderline}\\
+Path and book means & \src{WedgeCoefficient}, \src{TriangleMean}, \src{TwoPageMean}\\
+Cycle and response & \src{LoopCoefficient}, \src{CycleProduct}, \src{Occupation}\\
+Drift and shift & \src{ResponseConstant}, \src{UniformDrift}, \src{ShiftValue}\\
+Main statements & \src{ExactWindow}, \src{CentredScale}, \src{WindowTails}, \src{CriticalPoint}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Axioms and independent replay}
+The project pins Lean and Mathlib at version 4.19.0. The axiom audit checks 59 declarations and allows only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. Starting from the imported dependencies, kernel replay checked 3,648 declarations from 251 local modules, skipping 283 unsafe or partial compiler declarations. The replay rejects new local axioms and fails if a theorem is skipped. A fresh build reproduced these counts. The identification of the intended probability space with the wording of~\cite{TY}, the prose and the numerical experiment are outside the formal verification.
+
+\subsection{Reproduction}
+From the repository root, with Elan and Python 3.10 or later installed, run
+\begin{verbatim}
+lake exe cache get
+lake build
+lake env lean Audit.lean
+lake env lean --run Replay.lean list-skipped
+python -B checks/check_paper.py
+\end{verbatim}
+The last command checks the arithmetic and regenerates the entries of Table~\ref{tab:runs} from the archived draws. The simulation source is \file{checks/crossing.c}. The verification commands above it require no simulation data.
+
+\subsection*{Acknowledgement}
+This anonymous research draft, including the proofs, formalization and numerical programs, was developed with OpenAI Codex. The manuscript has not been peer reviewed.
+
+\begin{thebibliography}{99}
+\bibitem{TY} Fang Tian and Yiting Yang,
+\emph{Note on the random triadic process II},
+\href{https://arxiv.org/abs/2611.25447v1}{arXiv:2611.25447v1} (2026).
+
+\bibitem{I} Anonymous,
+\href{\repo/blob/main/paper/threshold.pdf}{\emph{Sharp propagation thresholds for independent book closure}},
+research draft, 29 December 2026.
+
+\bibitem{II} Anonymous,
+\href{\repo/blob/main/paper/window.pdf}{\emph{Critical windows and finite-size bounds for independent book closure}},
+research draft, 30 December 2026.
+\end{thebibliography}
+\end{document}
