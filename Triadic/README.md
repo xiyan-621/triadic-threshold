@@ -25,3 +25,28 @@ Import `Triadic` from [the root module](../Triadic.lean). All names below use th
 | Exact finite recursion | [terminal_probability and finite_recurrence](Recurrence.lean), [escape_count](EscapeCount.lean) |
 
 The finite product law is evaluated by explicit sums. Run the [verification commands](../README.md#reproduce-the-results) at the repository root.
+
+## Paper III
+
+For two universal vertices, [ExactWindow](ExactWindow.lean) proves the two-sided window bounds and the second-order quantile expansion. The parameters $u,v$ are fixed inside $(0,1)$. The constants in the bounds may depend on these quantiles. All results refer to complete propagation.
+
+| Result | Lean declaration |
+| --- | --- |
+| Closed form and strict rational bounds for $\mu$ | [Fine.correction_exact and Fine.correction_bounds](ShiftValue.lean) |
+| Position in terms of $N=n-2$ | [r4_second_order](ExactWindow.lean) |
+| Position using $n$ and limit of $n(C/\sqrt n-p_n(u))$ | [r4_position_bound](CentredScale.lean), [r4_shift_limit](WindowTails.lean) |
+| Matching width exponents and the decile bound | [r4_window and r4_decile_window](ExactWindow.lean) |
+| Moving parameters outside the window | [r4_above_window and r4_below_window](WindowTails.lean) |
+| Limits at $C/\sqrt n-a/n$ for $a\ne\mu$, including $a=0$ | [r4_offset_one, r4_offset_zero and r4_at_critical](CriticalPoint.lean) |
+
+### How to read the proof
+
+1. **Probability space.** [Hubs](Hubs.lean) encodes the actual hub subsets by bijections. [Rounds](Rounds.lean) identifies the product laws and defines the probability on ordinary vertices. [Comparison](Comparison.lean) defines the quantile by an infimum. [Median](Median.lean) proves that it solves the probability equation. In [ExactWindow](ExactWindow.lean), [Fine.rate_eq](ExactWindow.lean) identifies the internal rate at $m$ with the actual book quantile at $n=m+3$. Thus $t^4=m+1=N$.
+2. **Reduction.** [Scenarios](Scenarios.lean) selects a sequence of sizes from a hypothetical unbounded error. [Boundary](Boundary.lean) locates a critical step. [Drift](Drift.lean) proves that two trajectory estimates rule out this sequence. [WindowCriterion](WindowCriterion.lean) then combines the common shift with the lower bound of Paper II.
+3. **A controlled history.** [History](History.lean) keeps observations at different rounds. [Incidence](Incidence.lean), [SignedTest](SignedTest.lean) and [SupportProbe](SupportProbe.lean) control signed and absolute products. [TestPrice](TestPrice.lean) bounds the initial test cost. [TestPath](TestPath.lean) chooses a trajectory.
+4. **Uniform estimates.** [Orders](Orders.lean) distinguishes estimates with a subpower loss from those with a fixed constant. Its unit of degree is $N^{1/8}$. [WideEstimate](WideEstimate.lean) terminates the large-pattern induction. [CountTransfer](CountTransfer.lean) and [FirstCounts](FirstCounts.lean) control smaller patterns. [EveryStep](EveryStep.lean) verifies the regularity conditions through all eligible rounds.
+5. **Old pages.** [Cancel](Cancel.lean), [OldCorrection](OldCorrection.lean), [HighCounts](HighCounts.lean) and [Borderline](Borderline.lean) isolate repeated vertices that contribute at order $t^{-2}$. [VariableDamping](VariableDamping.lean) and [WedgeCoefficient](WedgeCoefficient.lean) treat different observation times on the two edges of a path.
+6. **Coefficients.** [TriangleMean](TriangleMean.lean), [TwoPageMean](TwoPageMean.lean), [LoopCoefficient](LoopCoefficient.lean) and [CycleProduct](CycleProduct.lean) evaluate the surviving correlations. [ProbeExpansion](ProbeExpansion.lean), [ReplyExpansion](ReplyExpansion.lean) and [Occupation](Occupation.lean) distinguish available from already occupied spines.
+7. **Removing the hypothesis.** [ResponseConstant](ResponseConstant.lean) proves the two drift estimates with fixed constants. [UniformDrift](UniformDrift.lean) makes them uniform over all eligible rounds. Its theorem `Fine.expansion_proved` discharges the premise of both conditional results in [WindowCriterion](WindowCriterion.lean). [ShiftValue](ShiftValue.lean) evaluates the coefficient. The final statements in [ExactWindow](ExactWindow.lean) require only inequalities on the quantiles.
+
+The [audit](../Audit.lean) traverses the axiom dependencies of the named results. The [replay](../Replay.lean) checks the local declarations again over the imported dependencies. The mathematical proofs do not read the simulation archive.
