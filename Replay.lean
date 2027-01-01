@@ -69,7 +69,8 @@ def main (args : List String) : IO Unit := do
       `Triadic.critical_order, `Triadic.r4_exact, `Triadic.two_bounds,
       `Triadic.sparse_or_complete, `Triadic.log_affinity_bound, `Triadic.Birth.linear_excess,
       `Triadic.book_location, `Triadic.book_window_rates, `Triadic.finite_recurrence, `Triadic.escape_count,
-      `Triadic.r4_deciles] do
+      `Triadic.r4_deciles, `Triadic.r4_second_order, `Triadic.r4_window, `Triadic.r4_decile_window,
+      `Triadic.r4_shift_limit, `Triadic.r4_above_window, `Triadic.r4_below_window, `Triadic.r4_at_critical] do
     unless (checked.toKernelEnv.find? target).isSome do
       throw <| IO.userError s!"Missing result after replay: {target}"
   IO.println "Kernel replay passed."

@@ -15,6 +15,12 @@ open Lean Elab Command
 #check Triadic.book_location
 #check Triadic.book_window_rates
 #check Triadic.r4_deciles
+#check Triadic.r4_window
+#check Triadic.r4_second_order
+#check Triadic.r4_decile_window
+#check Triadic.Fine.correction_bounds
+#check Triadic.r4_shift_limit
+#check Triadic.r4_at_critical
 
 #print axioms Triadic.sharp_threshold
 #print axioms Triadic.book_threshold
@@ -26,6 +32,9 @@ open Lean Elab Command
 #print axioms Triadic.book_two_fifths
 #print axioms Triadic.book_location
 #print axioms Triadic.book_window_rates
+#print axioms Triadic.r4_window
+#print axioms Triadic.r4_second_order
+#print axioms Triadic.r4_at_critical
 
 run_cmd do
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
@@ -43,7 +52,12 @@ run_cmd do
     ``Triadic.budget_crossing, ``Triadic.BookBudget.family, ``Triadic.RootData.fail_bound,
     ``Triadic.quantitative_supercritical, ``Triadic.location_rates, ``Triadic.book_location,
     ``Triadic.window_rates, ``Triadic.book_window_rates, ``Triadic.fills_top, ``Triadic.terminal_probability,
-    ``Triadic.finite_recurrence, ``Triadic.escape_count, ``Triadic.r4_deciles]
+    ``Triadic.finite_recurrence, ``Triadic.escape_count, ``Triadic.r4_deciles,
+    ``Triadic.Fine.expansion_proved, ``Triadic.Fine.correction_exact, ``Triadic.Fine.correction_bounds,
+    ``Triadic.r4_window, ``Triadic.r4_second_order, ``Triadic.r4_decile_window,
+    ``Triadic.r4_position_bound, ``Triadic.r4_shift_limit, ``Triadic.r4_above_window,
+    ``Triadic.r4_below_window, ``Triadic.r4_offset_zero, ``Triadic.r4_offset_one,
+    ``Triadic.r4_at_critical]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing theorem {name}"

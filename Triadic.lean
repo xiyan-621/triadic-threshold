@@ -1,4 +1,5 @@
 import Triadic.Deciles
+import Triadic.CriticalPoint
 import Triadic.EscapeCount
 
 /-!
@@ -15,6 +16,10 @@ import Triadic.EscapeCount
 * `Triadic.log_affinity_bound` compares two adaptive query laws.
 * `Triadic.book_location` gives one-sided rates for quantile locations.
 * `Triadic.book_window_rates` gives two-sided bounds on quantile widths.
+* `Triadic.r4_window` gives the sharp order for every fixed quantile interval at r = 4.
+* `Triadic.r4_second_order` identifies the common displacement of all such quantiles.
+* `Triadic.r4_shift_limit` gives the shift using the total vertex count.
+* `Triadic.r4_at_critical` gives the propagation limit at the leading threshold.
 * `Triadic.r4_deciles` gives an explicit coefficient for the 10% to 90% interval.
 * `Triadic.finite_recurrence` and `Triadic.escape_count` give exact finite-size probabilities.
 -/
