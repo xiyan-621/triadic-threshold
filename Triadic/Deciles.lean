@@ -19,7 +19,8 @@ theorem r4_deciles :
     change _ < two.critical
     linarith only [two_bounds.1]
   have h : GapConstants A (1/50) 2500 20000 8000001 := by
-    constructor <;> norm_num [A,full,Nat.factorial]
+    have hk : A.k = 2 := rfl
+    constructor <;> norm_num [hk,Nat.factorial]
   simp only [bookQuantile,book_probability_eq _ (by decide : 1 ≤ 2)]
   apply window_lower (A := A) (by decide : 2 ≤ 2) h (by linarith)
     (by norm_num : (0:ℝ) < 1/10) (by norm_num : (1:ℝ)/10 < 9/10)
