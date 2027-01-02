@@ -1,0 +1,484 @@
+% Standalone paper. Compile with pdfLaTeX or XeLaTeX.
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\DeclareUrlCommand\file{\urlstyle{tt}}
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\av}[1]{\langle #1\rangle}
+\newcommand{\Os}{O^{*}}
+\newcommand{\tht}{\theta}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\Gr}{\mathcal G}
+\newcommand{\tr}{\mathcal T}
+\newcommand{\D}{\mathcal D}
+\newcommand{\bk}{\mathcal B}
+\newcommand{\env}{\mathcal E}
+\newcommand{\repo}{https://github.com/xiyan-621/triadic-threshold}
+\newcommand{\src}[1]{\href{\repo/blob/main/Triadic/#1.lean}{\texttt{#1}}}
+\newcommand{\vtx}{\operatorname{v}}
+\newcommand{\fall}[2]{(#1)_{#2}}
+\newcommand{\mix}{\mathcal M}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\loc}{\mathcal L}
+\newcommand{\gap}{\mathcal R}
+\newcommand{\sg}{\sigma}
+\newcommand{\qednum}{\tag*{\qed}}
+\newcommand{\modulelist}{\raggedright\let\\\tabularnewline}
+\setlength{\emergencystretch}{1.5em}
+\hypersetup{pdfauthor={Anonymous research draft},pdfsubject={Random graph processes, critical windows and Lean verification}}
+
+\newcommand{\phin}{\Phi}
+\newcommand{\signs}{\eta}
+\newcommand{\sd}{\sigma}
+\newcommand{\Clock}{\mathsf V}
+\newcommand{\Tay}{\mathsf P}
+\newcommand{\Uo}{\mathsf U}
+\newcommand{\cost}{\mathcal H}
+\newcommand{\dose}{\mathcal B}
+\newcommand{\target}{\mathcal A}
+\newcommand{\ord}{\mathcal O}
+\newcommand{\wlow}{1.54589398712946991072}
+\newcommand{\whigh}{1.54589398712946991074}
+\allowdisplaybreaks[2]
+
+\title[The Gaussian window for two-page book closure]{The Gaussian profile and the limiting width\\ of two-page book closure}
+\author{Anonymous research draft}
+\hypersetup{pdftitle={The Gaussian profile and the limiting width of two-page book closure}}
+\date{January 2027}
+\subjclass[2020]{Primary 05C80, Secondary 60C05, 60G42, 68V20}
+\keywords{Random graph processes, critical window, Gaussian profile, quantile, supermartingale, formal verification}
+\begin{document}
+\begin{abstract}
+We prove a uniform Gaussian approximation for the probability of complete propagation in two-page book closure with an independent trial for each choice of spine and pages. After the leading threshold and a common second-order displacement are removed, every fixed interior quantile on the $n^{-5/4}$ scale converges to an explicit multiple of a standard normal quantile. In particular, the scaled distance from $10\%$ to $90\%$ converges to a constant near $1.54589398712946991073$. We isolate the scalar fluctuation by sharpening the subgraph estimates at the critical round. We then construct a heat-equation test whose clock counts occupied edges and whose conditional mean never increases at a query. The limit theorems and a rational enclosure of the constant are formalized in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{The limiting width}\label{sec:main}
+Give two of the $n$ vertices all their incident edges and leave the other $N=n-2$ vertices with no edges among themselves. For every unordered ordinary pair $e$ and each two-element set $W$ of vertices outside $e$, take one independent Bernoulli trial with parameter $p$. The pair $e$ is the spine, and the members of $W$ are its pages. A success adds $e$ when each page is adjacent to both ends of $e$. Repeat until no more edges can be added. Write $P_n(p)$ for the probability of complete closure. For $n\ge4$ and $0<u<1$ the equation $P_n(p)=u$ has a unique solution $p_n(u)$ by~\cite{I}.
+
+We use the distinguished-spine interpretation of the exposure in Tian and Yang~\cite[\S2]{TY}. The two universal vertices remain available as pages. Thus a missing pair with $d$ ordinary common neighbours has $f(d)=\binom{d+2}{2}$ potential trials in total. Different spines on a common four-set have separate trials. These conventions matter for the value of the limit.
+
+Put
+\begin{align}
+ F(x)&=1+2x^2+x^4/2, &
+ \xi&=\sqrt{(\sqrt{10}-2)/3}, &
+ C&=\xi/F(\xi),\label{eq:saddle}\\
+ \mu&=(272-59\sqrt{10})/128, &
+ \Clock&=\xi/2, &
+ \sd&=\frac{2\sqrt{\Clock}}{F(\xi)}=\frac{\sqrt{2\xi}}{F(\xi)} .\label{eq:constants}
+\end{align}
+Here $CF(\xi)=\xi$ and $CF'(\xi)=1$. Use the increasing coordinate and standard normal distribution function
+\[
+ Y_n(p)=n^{5/4}\left(p-\frac C{\sqrt n}+\frac{\mu}{n}\right),
+ \qquad
+ \phin(z)=\frac12+\frac1{\sqrt{2\pi}}\int_0^z e^{-s^2/2}\,\dd s .
+\]
+Paper~\cite{III} proved that $Y_n(p_n(u))$ is bounded for fixed $u$ and that the distance between any two distinct such coordinates is bounded away from zero. Those bounds allow different subsequential limits. The following results identify the limit at every level.
+
+\begin{maintheorem}\label{thm:profile}
+If $Y_n(p)\to y\in\R$, where $p=p(n)$, then
+\[
+ P_n(p)\longrightarrow \phin(y/\sd).
+\]
+In particular $P_n(C/\sqrt n-\mu/n)\to1/2$.
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:quantile}
+For any fixed $0<u<v<1$,
+\begin{align}
+ p_n(u)&=\frac C{\sqrt n}-\frac{\mu}{n}
+        +\frac{\sd\phin^{-1}(u)}{n^{5/4}}+o(n^{-5/4}),\label{eq:inverse}\\
+ n^{5/4}\bigl(p_n(v)-p_n(u)\bigr)&\longrightarrow
+ \sd\bigl(\phin^{-1}(v)-\phin^{-1}(u)\bigr).\label{eq:width}
+\end{align}
+\end{maintheorem}
+
+\begin{maintheorem}\label{thm:uniform}
+For every $\eps>0$ and all sufficiently large $n$,
+\begin{equation}\label{eq:uniform}
+ \abs{P_n(p)-\phin(Y_n(p)/\sd)}<\eps\qquad (0\le p\le1).
+\end{equation}
+On each $[a,b]\subset(0,1)$, both $Y_n(p_n(u))\to\sd\phin^{-1}(u)$ and~\eqref{eq:width} hold uniformly in the levels. The error in~\eqref{eq:width} is absolute, including when $v-u\to0$.
+\end{maintheorem}
+
+\begin{corollary}\label{cor:k}
+The limit $K$ in~\eqref{eq:width} for $u=1/10$, $v=9/10$ is
+\begin{equation}\label{eq:K}
+ \boxed{ K=\frac{2\sqrt{2\xi}}{1+2\xi^2+\xi^4/2}\,\phin^{-1}(9/10) } .
+\end{equation}
+Equivalently, the last factor is the unique $z$ with $\int_0^z e^{-s^2/2}\,\dd s=\tfrac25\sqrt{2\pi}$. It follows from the rational estimates in Section~\ref{sec:certificate} that
+\[
+ \wlow < K < \whigh.
+\]
+\end{corollary}
+
+The median has zero coefficient at order $n^{-5/4}$. Other levels have a nonzero coefficient at precisely that order. The width constant is independent of the common displacement $\mu$ once the expansion has been obtained.
+
+\subsection*{Method}
+The dependence between rounds presents two difficulties. Subgraph counts shift the transition by more than its width. Even after this shift has been computed, an error bounded by a constant times the width can obscure the whole limiting distribution. Also, the round that decides propagation depends on the answers to earlier queries. We sharpen the first estimate until just one scalar innovation remains. A one-step inequality then controls that innovation at the deciding round without substituting a deterministic observation time.
+
+\section{Selection of a history}\label{sec:history}
+For now use ordinary vertices to set the scale. Write $t=N^{1/4}$, $\theta=t^{-2}$, and fix $y\in\R$. Take
+\begin{equation}\label{eq:parameter}
+ p=C/t^2-\mu/t^4+y/t^5,\qquad c=t^2p=C-\mu/t^2+y/t^3 .
+\end{equation}
+This is an interior probability for all sufficiently large $N$. Let $G_j$ comprise the ordinary edges after $j$ synchronous rounds, starting with $G_0=\varnothing$. Put $x_j=2|G_j|/t^6$. In round $j+1$ query unused trials enabled by $G_j$, skipping an occupied spine. Each query has conditional success probability $p$. The final graph is independent of the order of queries by monotonicity of the closure rule.
+
+\subsection{Two events and two signs}
+By the sparse-or-complete bound of~\cite{II}, there exists $L>10$ such that the probability of a terminal graph with more than $Lt^6$ ordinary edges that is incomplete is $o(1)$. Indeed $p\sqrt n\to C>1/4$, so the bound applies with the auxiliary parameter $1/64$. Define
+\[
+ \target_+=\{G_\infty\text{ is complete}\},\qquad
+ \target_-=\{|G_\infty|\le Lt^6\}.
+\]
+Use $\signs=+1$ for the first and $\signs=-1$ for the second. It suffices to show
+\begin{equation}\label{eq:twobounds}
+ \limsup_{N\to\infty}\Prob(\target_{\signs})\le
+ \phin(b/\sqrt{\Clock}),\qquad b=\signs yF(\xi)/2 .
+\end{equation}
+Indeed $\Prob(\target_-)\ge1-P_n(p)-o(1)$ and $\phin(-z)=1-\phin(z)$.
+
+For each spine $e$, let $m_e$ count all its queries so far. Use the innovation and its sum
+\begin{equation}\label{eq:innov}
+ z_e=\begin{cases}
+  1 & e\in G,\\
+  1-(1-p)^{-m_e} & e\notin G,
+ \end{cases}
+ \qquad U=\sum_e z_e .
+\end{equation}
+The sum is over unordered ordinary pairs. Write $U_j$ for its value after round $j$. If a missing spine is queried, put $w=(1-p)^{-m_e}$. A success increments $U$ by $w$, a failure by $-pw/(1-p)$. The conditional mean increment is zero. On success only, the edge count increases by one. These exact jumps explain why the number of occupied edges can serve as a variance clock.
+
+\subsection{An extra test in the selection argument}\label{sec:select}
+A test $H$ is a nonnegative function of the current state, consisting of the revealed successes and the set of trials that remain unqueried. Suppose that, at each eligible question, its values on a failure and a success satisfy
+\begin{equation}\label{eq:fair}
+ (1-p)H_{\rm miss}+pH_{\rm hit}\le H .
+\end{equation}
+Assume that for arbitrarily large sizes
+\begin{equation}\label{eq:excess}
+ \Prob(\target_{\signs})\ge H_{\rm initial}+\alpha
+\end{equation}
+for a fixed $\alpha>0$. We recall the selection argument of~\cite[\S\S3--5]{III}, spelling out what changes when $H$ is present.
+
+Take a sequence of such sizes indexed by $i\to\infty$, sufficiently large for the finite tests at level $i$, with $\lambda=t^{2^{-i}}\ge\max(i,\log t)$ and $\log t\ge100$. Put
+\[
+ D=1000(L+1)^6,\quad M=\lfloor Dt^6\rfloor,\quad J_0=8Dt^6/\alpha,
+ \qquad \ell=(\log t)^8/t^2 .
+\]
+The original tests consist of
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+\item $(2M+U^2-U-\sum_e z_e^2)/J_0$, which is affine in each coordinate,
+\item the sum of the exponential codegree tests, with initial cost at most $\alpha/4$,
+\item the nonnegative tests on the box $[-\ell,1]$ for signed products and absolute envelopes, also with initial cost at most $\alpha/4$.
+\end{enumerate}
+Their conditional mean cannot increase, and (i) initially costs at most $\alpha/4$. At every step choose an answer keeping their sum plus $H$ strictly below the conditional probability of $\target_{\signs}$. This is possible by~\eqref{eq:fair} and conditional averaging. Earlier observations remain frozen in (iii). Only the price comparison is used off the box.
+
+On the box, $U^2+2(M-|G|)$ is a lower bound for the numerator in (i), because $z_e^2+z_e\le0$ on missing edges. With $|G|\le M$ all three parts are nonnegative. Since $H\ge0$, the selected path satisfies all the original controls and
+\begin{equation}\label{eq:room}
+ |U|<\sqrt{J_0},\qquad H<1,\qquad
+ \Prob(\target_{\signs}\mid\text{history})>0 .
+\end{equation}
+The proof of regularity in~\cite{III} uses the tests only through these controls and the weaker bound $U^2<J_0+2|G|$ before checking the budget. Thus for each $j<N^2$ with $x_j\le2L$, the prefix through round $j+1$ is regular in the sense of~\cite[\S5]{III}, remains in the box and budget, and its ordinary codegrees are at most $(\log t)^2$. The argument of that paper used a growing window coordinate only to contradict an unbounded error. Its prefix estimates use $c=C+O(t^{-2})$, which holds in~\eqref{eq:parameter}.
+
+\begin{lemma}\label{lem:hit}
+On each selected path there is a round $j<N^2$ with $x_j\le2L$ for which either $\signs=1$ and $x_j\le\xi\le x_{j+1}$, or $\signs=-1$ and $x_{j+1}=x_j$. At this round
+\begin{equation}\label{eq:sign}
+ \signs\bigl(x_{j+1}-CF(x_j)\bigr)\ge0 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+There are fewer than $N^2$ possible edge additions, so some round is stationary. At a stationary round no unanswered trial can affect the closure. In the first case a stall below $\xi$ contradicts~\eqref{eq:room}. In the second, while $x_j\le 2L$ there is an extension to a sparse target at $j+1$, hence $x_{j+1}\le2L$ by monotonicity. Induction reaches a stationary round within this bound. Now $CF(x)\le\xi$ for $0\le x\le\xi$, and $CF(x)\ge x$ for all $x\ge0$.
+\end{proof}
+
+\section{Separating the scalar fluctuation}\label{sec:precision}
+We strengthen the estimate that locates the critical round. Write $x=x_j$, $x'=x_{j+1}$ and
+\[
+ D_j=x'-CF(x),\qquad
+ E_j=x'-cF(x)-\theta\mu F(x).
+\]
+These satisfy $D_j=E_j+yF(x)/t^3$. The local result of~\cite{III} is $E_j=O(t^{-3})$ when $\abs{x-\xi}=O(t^{-1})$. We will need the term hidden inside this bound.
+
+\begin{proposition}\label{prop:clean}
+At a round given by Lemma~\ref{lem:hit},
+\begin{align}
+ \abs{x-\xi}+\abs{x'-\xi}&=O(t^{-3/2}),\label{eq:localize}\\
+ t^3 D_j&=2U_{j+1}/t^3+yF(\xi)+O(t^{-1/2}).\label{eq:clean}
+\end{align}
+\end{proposition}
+
+\subsection{Localization}
+At either type of critical round the saddle inequalities of~\cite[\S2]{III} give
+\[
+ (x-\xi)^2\le 2|D_j| .
+\]
+For a stall use $CF(x)-x\ge(x-\xi)^2/2$. For a crossing use $\xi-CF(x)\ge(x-\xi)^2/2$ on $[0,\xi]$. First $D_j=O(t^{-2})$ on the regular prefix, so $x-\xi=O(t^{-1})$. The local estimate above now gives $D_j=O(t^{-3})$ for fixed $y$. Applying the same inequality again yields $x-\xi=O(t^{-3/2})$. The equation for $D_j$ gives the same estimate for $x'-\xi$. This proves~\eqref{eq:localize}.
+
+\subsection{Response and normalization}
+Write $A$ for adjacency, $B=t^2 A$, $Z=t^2 z$, $X=B-x$. A prime denotes the next round and $d$ is the current ordinary codegree of the pair in question. Averages denoted by brackets are sums over injective placements of the named vertices divided by $N$ to the number of free vertices. For example $\av{B'}=x'$ over ordered endpoints. A missing spine at the end of the sweep has failed exactly $f(d)$ trials. Thus, with $R=t^2((1-p)^{-f(d)}-1)$,
+\begin{equation}\label{eq:response}
+ B'=Z'+(1-\theta B')R,\qquad
+ x'=\frac{2U_{j+1}}{t^6}+\av R-\theta\av{B'R}.
+\end{equation}
+The factor two comes from the two orders of each spine. We estimate the last two terms before adding the scalar innovation. Put $s=\sqrt t$ and let $\Os(s^a)$ allow a fixed power of $\lambda$ in the bound. In particular $\Os(s^{-8})=O(s^{-7})$ along the selected sequence.
+
+\subsection{An improved bound for mixed counts}\label{sec:counts}
+We give the changes to the counting lemmas of~\cite[\S\S5--7]{III}. A mixed product has one $Z$ or $X$ on each edge of a fixed simple pattern, with $X$ allowed only on edges belonging to no triangle. Observation times may differ. For an unrooted edge set with $a$ incident vertices and $m$ edges, write $w=2a-m$. An assignment sends each edge to one of its ends, with load at most two. A class~3 pattern admits, for each vertex, an assignment loading that vertex at most once, and every nonempty edge subset has $w\ge3$.
+
+\begin{lemma}\label{lem:improve}
+On the regular prefix, a triangle-free class~3 mixed product with $w\ge5$ has average $O(s^{-7})$. At $w=4$ the insertion formula of~\cite[\S6]{III} retains its leaf term and its terms from reusing a vertex, with remainder $O(s^{-7})$.
+\end{lemma}
+
+\begin{proof}
+In the termination estimate of~\cite[\S5]{III}, increase the maximum unrooted demand $h$ from $7$ to $8$, starting the descent at $w\ge96=12\cdot8$. Here are the checks at the new endpoint. In a substitution keep the already bounded factors as a weight on the fixed names. For the active factors let $a_0$ be the number of incident free vertices, $m_0$ the number of edges, and $d_0$ the number assigned to free vertices. The invariant is $2(2m_0-2a_0-d_0)\le-24h$ for remaining demand $h$. Absorbing a fixed edge or two legs into fixed names does not increase the left side. A fresh page can carry both of its legs. A regularity error pays $s^{-1}$ at cost at most $16$ in this invariant. One reused page with a missing leg pays $s^{-4}$ at cost at most $24$, so the remaining demand can drop by four. The rooted argument still stops at four.
+
+The endpoint to check separately is a product of two old pages at distinct vertices. Choose a missing leg in each. The two legs are distinct, and each gives $s^{-4}$ times an absolute envelope. Their product already pays $s^{-8}$, so the unrooted absolute-product bound finishes this branch. For a repeated page use one saving and the pointwise bound one on the other normalized signed page. For one fresh and one old page, the sum over the fresh page is bounded by the two-root estimate after the endpoints are fixed. This proves the termination estimate at the increased demand.
+
+For the descent use the collision estimates of~\cite[\S6]{III}. An isolated $X$ costs $\Os(s^{-8})$, and an all-$Z$ average costs $\Os(s^{-2w})$. At $w\ge5$, all insertions at old names cost $\Os(s^{-8})$. In the only potentially larger case one leg is present. Inserting the missing leg pays $t^{-2}$. If no surviving centred edge is outside all triangles, each must lie in a triangle using the inserted leg. The original graph would then have at least $2(a-2)$ edges, forcing $w\le4$. Hence a surviving edge gives a second $t^{-2}$ by cancellation. All other local errors in the refined insertion have the same $\Os(s^{-8})$ bound.
+
+Fresh terms either raise $w$, replace $X$ with $Z$, or exchange a leaf. In the last case the recurrence has a coefficient at most $2/3$ before a bounded final segment, as in~\cite[\S5]{III}. Summing the geometric bound preserves $O(s^{-7})$. Descending to $w=5$ proves the first assertion. At $w=4$ retain the old pages and the leaf exchange explicitly. All strictly increasing terms have just been bounded.
+\end{proof}
+
+\subsection{Precision at the double root}
+Use an error tolerance $t^{-3/2}\le\eps=O(1)$. At times with $|x_j-\xi|=O(\eps)$ the computations in~\cite[\S7]{III} now have errors $O(\eps)$, with this smaller lower endpoint for $\eps$. We detail the precision checks, since a loss here would change the limit.
+
+First, multiplying the new bound of Lemma~\ref{lem:improve} by $t^2=s^4$ gives $O(s^{-3})=O(t^{-3/2})$. Other errors of order $\Os(t^{-2})$ can be absorbed. In particular the response expansion, a collapse of a repeated leg, the cancellation of a loose edge and the omission of isolated names all have sufficient precision in the coefficient calculations. For the all-$Z$ path and four-cycle use $w=4$, giving $\Os(t^{-2})$ after multiplication by $t^2$. The unscaled mean $\av{Z'}=O(t^{-3})$ also suffices inside the occupation term. It will be kept exactly in~\eqref{eq:response}.
+
+Second, fix a time $k$ and let
+\[
+ z=t^{-3/2}+\abs{x_k-\xi},\qquad g_j=z+\abs{x_j-\xi},\qquad
+ S(x)=C(x+\xi)\bigl(2+(x^2+\xi^2)/2\bigr).
+\]
+We have $CF(x)-\xi=S(x)(x-\xi)$, with $S(x)\ge(2/3)(x+0.62)$, and $|D_j|=O(t^{-2})\le z/10$ eventually. Thus $g_j/g_{j+1}\le4$, and a predecessor or successor still has distance $O(\eps)$ whenever the original time does. For a pattern on $m_0$ names, the leaf multiplier is $a_j=cx_j(2+x_j^2)(1-m_0/N)$. If $x_j\le0.64$, it satisfies $0\le a_j\le3/5$ and $a_j\le(2/3)S(x_j)$. Therefore
+\[
+ a_jg_j\le(3/5)z+(2/3)(|x_{j+1}-\xi|+z/10)=(2/3)g_{j+1}.
+\]
+After subtraction of the constant coefficients and division by $g_{j+1}$, the two-edge recurrences are contractive except on a bounded final segment. In particular, for a path of length two with marks at the two times, the three values of $t^2$ times the average for $ZZ$, $XZ$ and $XX$ are $0,\xi,3\xi$, respectively, up to $O(\eps)$. Indeed, the reused page contributes $\xi/2$ and $a_j=1/2+O(g_{j+1})$. The first recurrence has constant term $\xi/2$ and the second has $\xi+\xi/2$.
+
+For clarity, the inputs to the final substitution are listed below. Set $P(x)=1+8x^2+19x^4/2+3x^6+x^8/4$. Each entry on the right has error $O(\eps)$.
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Average & Coefficient \\
+\midrule
+$t^2(\av{B_{12}B_{13}}-x^2)$ & $3\xi$\\
+$t^2(\av{B_{12}B_{13}B_{34}B_{24}}-x^4)$ & $4\xi+12\xi^3$\\
+$t^2(\av{f(d)}-F(x))$ & $8\xi+6\xi^3$\\
+$\av{Z'f(d)}$ & $3\xi+\xi^3$\\
+$\av{f(d)^2}$ & $P(\xi)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the four-cycle the four centred factors contribute $4\xi$, and four corners contribute $12\xi^3$. Terms with three centred factors have $w=5$. The page calculation of~\cite[\S7]{III} for $\av{Z'f(d)}$ uses triangles and two-page books, with no amplification by $t^2$. The errors there are $\Os(t^{-2})$ or come from replacing $x,c$ by $\xi,C$. Finally, expansion in falling factorials gives $P$ by averaging distinct pages. This explains why the smaller tolerance propagates through the table.
+
+\begin{proof}[Completion of the proof of Proposition~\ref{prop:clean}]
+Use $\eps=t^{-3/2}$. The expansion $R=cf+\theta c^2 f(f+1)/2+\Os(\theta^2)$ and~\eqref{eq:response} give
+\begin{align*}
+ t^2(\av R-cF(x))&=C(8\xi+6\xi^3)+\tfrac{C^2}2\bigl(P(\xi)+F(\xi)\bigr)+O(\eps),\\
+ \av{B'R}&=C(3\xi+\xi^3)+C^2 P(\xi)+O(\eps).
+\end{align*}
+The difference of the constant terms is $5C\xi(1+\xi^2)-C^2(P(\xi)-F(\xi))/2=\mu F(\xi)$, using $3\xi^4+4\xi^2=2$. Since $F(x)=F(\xi)+O(\eps)$, subtracting the two lines and retaining the first term in~\eqref{eq:response} yields
+\begin{equation}\label{eq:residual}
+ E_j-\frac{2U_{j+1}}{t^6}=O(t^{-7/2}).
+\end{equation}
+Multiplying by $t^3$ gives~\eqref{eq:clean}. All estimates concern the selected histories at the chosen times. As in~\cite{III}, one may work along a free ultrafilter on the selected indices. The contradiction below already follows along that filter.
+\end{proof}
+
+\section{A heat-equation test for an adaptive history}\label{sec:heat}
+We now prove~\eqref{eq:twobounds}. Suppose one sign has a larger limit superior. Choose $q$ strictly between $\phin(b/\sqrt{\Clock})$ and that limit superior. We construct $H$ with initial price strictly below $q$ by a fixed amount. Its terminal constraint will contradict~\eqref{eq:clean}.
+
+\subsection{Calibration}
+For $r>0$ and $a>0$ define
+\begin{equation}\label{eq:price}
+ \cost_a(r,z)=\phin(z/\sqrt r)+a(z^2+2r+1),\qquad
+ Q_a(r,z)=\tfrac12\partial_{zz}\cost_a(r,z).
+\end{equation}
+The first term solves the heat equation with $r$ as remaining variance. Differentiation gives
+\begin{equation}\label{eq:heat}
+ \partial_r\cost_a=Q_a+a,\qquad
+ Q_a(r,z)=a-\frac{z}{2r^{3/2}}\phin'(z/\sqrt r).
+\end{equation}
+The strict slack $a$ will absorb the finite step errors. Choose $a,\delta>0$ such that
+\begin{align}
+ \cost_a(\Clock+2\delta,b+a)&<q,\label{eq:cheap}\\
+ \cost_a(r,z)&\ge1
+ \quad(\delta\le r\le3\delta,\ z\ge a/2).\label{eq:terminal}
+\end{align}
+To do so first set $\delta=0$ in~\eqref{eq:cheap} and take $a$ sufficiently small by continuity. Then choose $v>0$ with $\phin(v)>1-a$. Take $\delta>0$ small enough to preserve~\eqref{eq:cheap} and make $v\sqrt{3\delta}\le a/2$. This proves~\eqref{eq:terminal}.
+
+At any query state put
+\[
+ h=\signs/t^3,\qquad r=\Clock+2\delta-|G|h^2,\qquad z=hU+b+a .
+\]
+The test $H$ is zero if $r<\delta$ or if $(1-p)^{-m_e}-1>\ell$ for any spine, including occupied ones. Both stopping conditions are irreversible. Otherwise set
+\begin{equation}\label{eq:clip}
+ H=\min\{1,\cost_a(r,z)\}.
+\end{equation}
+
+\begin{lemma}\label{lem:fair}
+For all sufficiently large $t$ the test satisfies~\eqref{eq:fair} at every eligible query.
+\end{lemma}
+\begin{proof}
+A stopped state has two stopped children. At $H=1$ the claim follows from the cap. In the remaining case $|z|\le1/\sqrt a$, $\delta\le r\le\Clock+2\delta$ and $1\le w\le1+\ell$. Write $k=-pw h/(1-p)$ for the increment on failure. On success the increment is $wh$ and the remaining variance decreases by $h^2$. For $h^2<\delta$ the untruncated prices at both children are positive, so it suffices to bound their average by $\cost_a(r,z)$.
+
+Apply the second-order mean value formula to $z$ on each branch and the first-order mean value formula to $r$ on the success branch. The two linear terms cancel because $(1-p)k+pwh=0$. Thus
+\begin{align}
+ &(1-p)\cost_a(r,z+k)+p\cost_a(r-h^2,z+wh)-\cost_a(r,z)\notag\\
+ &\quad=ph^2\left[
+   w^2\!\left(\frac p{1-p}Q_a(r,z_0)+Q_a(r,z_1)\right)
+   -Q_a(r_*,z+wh)-a\right],\label{eq:halfstep}
+\end{align}
+where $|z_0-z|\le|k|$, $|z_1-z|\le|wh|$ and $|r_*-r|\le h^2$. The bracket tends uniformly to $-a$. Indeed $p,\ell,h\to0$, and $Q_a$ is uniformly continuous on a compact rectangle containing all these arguments with first coordinate at least $\delta/2$. Equivalently, any sequence of violations has a subsequence with convergent $(r,z)$, along which the three evaluations of $Q_a$ have the same limit. This proves the lemma for both signs of $h$.
+\end{proof}
+
+\subsection{Evaluation at the critical round}
+For arbitrarily large sizes $\Prob(\target_{\signs})\ge q$. Use the selection in Section~\ref{sec:select} with $\alpha=q-\cost_a(\Clock+2\delta,b+a)>0$. Choose $j$ as in Lemma~\ref{lem:hit}. At the end of round $j+1$, $|G_{j+1}|/t^6=x'/2=\Clock+O(t^{-3/2})$ by~\eqref{eq:localize}, so $\delta\le r\le3\delta$. Also every spine has been queried at most $f(d_j)$ times, since the entire set of questions up to this sweep was enabled by $G_j$. For an occupied spine the same upper bound holds even if its last query occurred much earlier. The codegree bound gives
+\[
+ (1-p)^{-m_e}-1=O\bigl((\log t)^4/t^2\bigr)\le\ell
+\]
+uniformly, so the test is active. Combining $H<1$ with~\eqref{eq:terminal} gives $z<a/2$, or
+\begin{equation}\label{eq:forbidden}
+ \signs\left(2U_{j+1}/t^3+yF(\xi)\right)<-a .
+\end{equation}
+By~\eqref{eq:clean} this contradicts~\eqref{eq:sign}. Thus~\eqref{eq:twobounds} holds and we have proved
+\begin{equation}\label{eq:Nprofile}
+ \lim_{N\to\infty}P_{N+2}(C/t^2-\mu/t^4+y/t^5)=\phin(y/\sd).
+\end{equation}
+The argument never assigns a probability law to the selected history. The comparison in~\eqref{eq:fair} applies before each branch is chosen.
+
+\section{Inverting the limit}\label{sec:inverse}
+\begin{proof}[Proof of Theorem~\ref{thm:quantile}]
+Define $T_t(p)=t^5(p-C/t^2+\mu/t^4)$ and fix $u\in(0,1)$. Write $y_u=\sd\phin^{-1}(u)$. Apply~\eqref{eq:Nprofile} at $y_u-\eps$ and $y_u+\eps$, for any fixed $\eps>0$. The two limiting probabilities lie strictly on either side of $u$. Monotonicity gives $y_u-\eps<T_t(p_n(u))<y_u+\eps$ eventually, whence $T_t(p_n(u))\to y_u$. In particular $tp_n(u)\to0$.
+
+Since $n=t^4+2$, we have the exact change of coordinates
+\[
+ Y_n(p)=\frac{n^{1/4}}t\left(T_t(p)+2tp-Ct(\sqrt n-t^2)\right),
+ \qquad 0<t(\sqrt n-t^2)=\frac{2t}{\sqrt n+t^2}\le\frac2t.
+\]
+Thus $Y_n(p_n(u))\to y_u$, proving~\eqref{eq:inverse}. Subtraction gives~\eqref{eq:width}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:profile}]
+Take $0<u<\phin(y/\sd)<v<1$. Then $y_u<y<y_v$, so eventually
+\[
+ Y_n(p_n(u))< Y_n(p)<Y_n(p_n(v)).
+\]
+It follows that $p$ lies between two interior probabilities and $u\le P_n(p)\le v$. Let $u$ and $v$ approach $\phin(y/\sd)$. Taking $y=0$ at the corrected centre proves the last assertion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:uniform}]
+Put $G_n(p)=\phin(Y_n(p)/\sd)$. We have $G_n(p_n(u))\to u$ at every fixed interior level. If~\eqref{eq:uniform} fails, choose a subsequence and $p$ along it such that $P_n(p)$ and $G_n(p)$ converge to distinct limits in $[0,1]$. Pick $u$ strictly between the two limits. Then $P_n(p)-P_n(p_n(u))$ and $G_n(p)-G_n(p_n(u))$ eventually have opposite strict signs. This contradicts monotonicity.
+
+Now take $u_n\in[a,b]$. On any subsequence on which $u_n\to u$, we have $G_n(p_n(u_n))\to u$ by~\eqref{eq:uniform}. Continuity of $\phin^{-1}$ at $u\in(0,1)$ gives $Y_n(p_n(u_n))-\sd\phin^{-1}(u_n)\to0$ there. Compactness proves uniformity, and subtracting two such estimates gives the assertion for widths.
+\end{proof}
+
+For Corollary~\ref{cor:k}, symmetry gives $\phin^{-1}(1/10)=-\phin^{-1}(9/10)$. The positive solution of the integral equation is unique by strict increase. This gives~\eqref{eq:K}. The next section supplies the numerical bounds.
+
+\section{A rational enclosure}\label{sec:certificate}
+Write $g(x)=e^{-x^2/2}$ and put
+\[
+ c_k=\frac{(-1)^k}{2^k k!},\qquad
+ S_m(x)=\sum_{k=0}^{m-1}c_k x^{2k},\qquad
+ A_m(x)=\sum_{k=0}^{m-1}\frac{c_k x^{2k+1}}{2k+1}.
+\]
+For all $x\ge0$ and all integers $m\ge0$,
+\begin{equation}\label{eq:series}
+ (-1)^m\bigl(g(x)-S_m(x)\bigr)\ge0,\qquad
+ (-1)^m\left(\int_0^x g(s)\,\dd s-A_m(x)\right)\ge0 .
+\end{equation}
+Indeed $S_0=0$, $S_{m+1}(0)=1$ and $(g-S_{m+1})'=-x(g-S_m)$. Induction from zero proves the first inequality and integration proves the second.
+
+Use the following exact rationals.
+\begin{align*}
+ z_-&=1.28155156554460046696,& z_+&=1.28155156554460046697,\\
+ d_-&=2.506628274631000502414,& d_+&=2.506628274631000502419.
+\end{align*}
+Squaring and applying the twenty-decimal bounds for $\pi$ in Mathlib gives $d_-<\sqrt{2\pi}<d_+$. Clearing denominators verifies
+\[
+ A_{21}(z_-)<\tfrac25 d_-,\qquad \tfrac25d_+<A_{20}(z_+).
+\]
+It follows from~\eqref{eq:series} that $z_-<\phin^{-1}(9/10)<z_+$. Similarly, squaring positive quantities in~\eqref{eq:saddle} and~\eqref{eq:constants} yields
+\begin{align*}
+ 0.62243544783599295797128 &< \xi < 0.62243544783599295797129,\\
+ 0.6031337437727431879533 &< \sd < 0.6031337437727431879535 .
+\end{align*}
+Multiplying the lower and upper endpoints for $2\sd\phin^{-1}(9/10)$ proves the strict bounds in Corollary~\ref{cor:k}. They enclose the limit itself. They give no error bound for the width observed at any particular finite size.
+
+\section{Formal verification}\label{sec:formal}
+The \href{\repo}{source repository} pins Lean and Mathlib at version 4.19.0. The input probability space is the finite product over spines and page sets. The proofs include the estimates from~\cite{I,II,III} on which the argument relies. The following files in \file{Triadic/} connect the steps of the proof with the formal statements.
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Module & Declaration \\
+\midrule
+\src{ResponseConstant} & \lean{clean_residual} \\
+\src{CriticalClock} & \lean{critical_expansion} \\
+\src{StoppedHeat} & \lean{pay_step} \\
+\src{HeatQuestion} & \lean{guard_fair} \\
+\src{HeatContradiction} & \lean{heat_contradiction} \\
+\src{GaussianProfile} & \lean{profile}, \lean{inv_profile} \\
+\src{GaussianQuantile} & \lean{r4_position_limit}, \lean{r4_width_limit} \\
+\src{WidthConstant} & \lean{r4_gaussian_window}, \lean{r4_decile_limit} \\
+\src{UniformProfile} & \lean{r4_uniform_profile} \\
+\src{UniformInverse} & \lean{r4_uniform_position}, \lean{r4_uniform_width} \\
+\src{DecileNormal} & \lean{quantile_bounds} \\
+\src{ScaleBounds} & \lean{precise_sigma} \\
+\src{WidthCertificate} & \lean{r4_decile_exact}, \lean{r4_certified_width} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two final theorems have no free hypotheses. The first writes out the integral, the radical and the limit. The second combines convergence with strict rational bounds. The audit checked 86 declarations for dependence on axioms beyond \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. Starting from imported dependencies, kernel replay checked 3,897 declarations in 273 local modules. It skipped 301 unsafe or partial declarations. The replay rejects new local axioms or any skipped theorem. Interpretation of the source model and the exposition here remain subject to mathematical review.
+
+With Elan and Python 3.10 or later, run the following from the repository root. The last command independently checks the rational arithmetic of Section~\ref{sec:certificate}. The Lean proofs require no external numerical data.
+\begin{verbatim}
+lake exe cache get
+lake build
+lake env lean Audit.lean
+lake env lean --run Replay.lean list-skipped
+python -B checks/check_limit.py
+\end{verbatim}
+
+\subsection*{Acknowledgement}
+This anonymous research draft, including the proofs, formalization and checking program, was developed with OpenAI Codex. The manuscript has not been peer reviewed.
+
+\begin{thebibliography}{99}
+\bibitem{TY} Fang Tian and Yiting Yang,
+\emph{Note on the random triadic process II},
+\href{https://arxiv.org/abs/2611.25447v1}{arXiv:2611.25447v1} (2026).
+
+\bibitem{I} Anonymous,
+\href{\repo/blob/main/paper/threshold.pdf}{\emph{Sharp propagation thresholds for independent book closure}},
+research draft, 29 December 2026.
+
+\bibitem{II} Anonymous,
+\href{\repo/blob/main/paper/window.pdf}{\emph{Critical windows and finite-size bounds for independent book closure}},
+research draft, 30 December 2026.
+
+\bibitem{III} Anonymous,
+\href{\repo/blob/main/paper/sharp-window.pdf}{\emph{The sharp window and a second-order shift for two-page book closure}},
+research draft, January 2027.
+\end{thebibliography}
+\end{document}
