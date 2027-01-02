@@ -20,6 +20,16 @@ The CSV counts both hubs in `n_total`. The columns `p10`, `p50` and `p90` are tr
 
 The recursion and its exponent are proved in [Recurrence.lean](../Triadic/Recurrence.lean) and [EscapeCount.lean](../Triadic/EscapeCount.lean). The programs and CSV are separate computational checks.
 
+## Paper IV
+
+```sh
+python -B checks/check_limit.py
+```
+
+[check_limit.py](check_limit.py) verifies both manuscript endpoints and the [Lean enclosure](../Triadic/WidthCertificate.lean) using fractions. It brackets $\pi$ by the alternating arctangent series in Machin's formula, verifies bounds on the positive radicals by squaring, and compares two polynomial integrals with the Gaussian target. It then repeats the calculation with a finer grid, 44 and 45 terms, and integer square roots. This last calculation independently verifies the 20-place rounding in both abstracts. All of these intervals are for the asymptotic constant. The program reads no simulations.
+
+The proof of convergence and the 20-place endpoint inequalities are checked directly in Lean. The narrower Python interval is a separate arithmetic check. The proof uses no general martingale central limit theorem as an assumption.
+
 ## Paper III
 
 The table in the [English](../paper/sharp-window.tex) and [Chinese](../paper/sharp-window-zh.tex) manuscripts is computed from [34,700 archived draws](window-draws.zip). Recheck the shift with exact rational arithmetic, the nine rows of [window.csv](window.csv), both printed tables and the formal entry points with
