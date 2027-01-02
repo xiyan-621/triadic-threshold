@@ -41,7 +41,7 @@ theorem fixed_count (hs : l.Readable J) (ht : l.ShortTail J) (hg : Target R k t 
 theorem transfer (hs : l.Readable J) (hp : l.Approx J) (ht : l.ShortTail J)
     (hg : Target R k t d) (hc : l.Clears J R k t d) : l.Counts J R k t d := by
   have step : ∀ q : ℕ, ∀ {A : SetOf} {B : Edges}, R ⊆ A → pts B ⊆ A →
-      Level R B k t → B.Nonempty → 84 ≤ credit R B + q → l.Fixed J A R B B t d := by
+      Level R B k t → B.Nonempty → 96 ≤ credit R B + q → l.Fixed J A R B B t d := by
     intro q
     induction q with
     | zero =>
@@ -61,6 +61,6 @@ theorem transfer (hs : l.Readable J) (hp : l.Approx J) (ht : l.ShortTail J)
         omega
       exact ih hr' hd H' hn (by omega) m hm ρ
   intro A B m hr hb H hne hm ρ
-  exact step 84 hr hb H hne (by have := H.bound B Subset.rfl hne;omega) m hm ρ
+  exact step 96 hr hb H hne (by have := H.bound B Subset.rfl hne;omega) m hm ρ
 
 end Triadic.Fine.Cut

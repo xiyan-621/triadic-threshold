@@ -18,7 +18,7 @@ open Names
 variable {s : Tower} {l : Cut s} {J j : ℕ → ℕ} {A R S : SetOf} {B P U : Edges}
   {n u v a : ℕ} {d : ℤ} {φ : Factor s} {m : Ink s}
 
-theorem wide_fresh (h : l.WideLaw J (U.erase {u,v})) (hn : n ≤ 7)
+theorem wide_fresh (h : l.WideLaw J (U.erase {u,v})) (hn : n ≤ 8)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (hj : l.Below j J) (ρ : Pins s) :
     l.Pairing true (d-(n:ℤ)) A R ρ (mix φ (B.erase {u,v}) m)
@@ -43,7 +43,7 @@ theorem wide_fresh (h : l.WideLaw J (U.erase {u,v})) (hn : n ≤ 7)
   exact ⟨Pairing.fresh ha H.base hu hv huv hd hf (h hn H₁ hw h₁ ρ),
     Pairing.freshTwo ha hb H.base hu hv huv hd hf (h hn H₂ hw h₂ ρ)⟩
 
-theorem wide_books (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 7)
+theorem wide_books (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 8)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (ho : OpenPages R (P ∪ B) u v) (hj : l.Below j J)
     (ρ : Pins s) :

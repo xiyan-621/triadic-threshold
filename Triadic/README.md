@@ -49,4 +49,22 @@ For two universal vertices, [ExactWindow](ExactWindow.lean) proves the two-sided
 6. **Coefficients.** [TriangleMean](TriangleMean.lean), [TwoPageMean](TwoPageMean.lean), [LoopCoefficient](LoopCoefficient.lean) and [CycleProduct](CycleProduct.lean) evaluate the surviving correlations. [ProbeExpansion](ProbeExpansion.lean), [ReplyExpansion](ReplyExpansion.lean) and [Occupation](Occupation.lean) distinguish available from already occupied spines.
 7. **Removing the hypothesis.** [ResponseConstant](ResponseConstant.lean) proves the two drift estimates with fixed constants. [UniformDrift](UniformDrift.lean) makes them uniform over all eligible rounds. Its theorem `Fine.expansion_proved` discharges the premise of both conditional results in [WindowCriterion](WindowCriterion.lean). [ShiftValue](ShiftValue.lean) evaluates the coefficient. The final statements in [ExactWindow](ExactWindow.lean) require only inequalities on the quantiles.
 
+## Paper IV
+
+For $n$ total vertices, `windowPosition n p` is the coordinate $n^{5/4}(p-C/\sqrt n+\mu/n)$. The exact finite probability uses `bookProbability (Fin (n-2)) 2 p`. To inspect the final width statement directly, start with [WidthCertificate](WidthCertificate.lean). The integral there determines the standard normal quantile uniquely.
+
+| Step | Main declarations or modules |
+| --- | --- |
+| New error scale in the counting argument | [WideLaw](WideLaw.lean), [WideCollisions](WideCollisions.lean), [HighCounts](HighCounts.lean), [Precision](Precision.lean) |
+| Separate the martingale sum and localize the deciding round | [`clean_residual`](ResponseConstant.lean), [`clock_precision` and `critical_expansion`](CriticalClock.lean) |
+| Define the Gaussian integral and choose a test | [GaussianLaw](GaussianLaw.lean), [HeatPrice](HeatPrice.lean), [HeatBarrier](HeatBarrier.lean) |
+| Prove the conditional one-question inequality | [QuadraticTaylor](QuadraticTaylor.lean), [HeatUniform](HeatUniform.lean), [HeatStep](HeatStep.lean), [StoppedHeat](StoppedHeat.lean), [HeatQuestion](HeatQuestion.lean) |
+| Add the test to the selected history | [HeatRider](HeatRider.lean), [HeatScenarios](HeatScenarios.lean), [HeatObserved](HeatObserved.lean), [HeatContradiction](HeatContradiction.lean) |
+| Profile in ordinary-vertex coordinates and inversion | [`Fine.profile` and `Fine.inv_profile`](GaussianProfile.lean) |
+| First three terms of each quantile and the width limit | [`r4_position_limit` and `r4_width_limit`](GaussianQuantile.lean) |
+| Moving trial rates and the corrected centre | [`r4_gaussian_window` and `r4_corrected_centre`](WidthConstant.lean) |
+| Uniform approximation and varying levels | [`r4_uniform_profile`](UniformProfile.lean), [`r4_uniform_position` and `r4_uniform_width`](UniformInverse.lean) |
+| Rational bounds, including the inverse Gaussian integral | [GaussianEnclosure](GaussianEnclosure.lean), [DecileNormal](DecileNormal.lean), [ScaleBounds](ScaleBounds.lean) |
+| Exact 10% to 90% width and strict enclosure | [`r4_decile_exact` and `r4_certified_width`](WidthCertificate.lean) |
+
 The [audit](../Audit.lean) traverses the axiom dependencies of the named results. The [replay](../Replay.lean) checks the local declarations again over the imported dependencies. The mathematical proofs do not read the simulation archive.

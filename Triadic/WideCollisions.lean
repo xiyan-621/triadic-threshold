@@ -18,7 +18,7 @@ theorem marked_on (h : l.Major J K) (hp : f ∈ page u v a) :
     l.Weight J (S ∪ {u,v,a}) {f} (-4) (strip K u v a) :=
   h.strip_mark (by simp) (by simp) (by simp) hp
 
-theorem old_distinct (hs : l.Readable J) (hn : n ≤ 7)
+theorem old_distinct (hs : l.Readable J) (hn : n ≤ 8)
     (H : Support A ∅ S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (ho : OpenPages ∅ (P ∪ B) u v) (hk : l.Major J K)
     (ha : a ∈ A \ {u,v}) (hb : b ∈ A \ {u,v}) (hab : a ≠ b) (ρ : Pins s) :
@@ -46,7 +46,7 @@ theorem old_distinct (hs : l.Readable J) (hn : n ≤ 7)
     ((disjoint_union_left.mpr ⟨H.dis,hd.mono_right subset_union_right⟩).mono_right
       (erase_subset _ _)) (.inl rfl) h₄ (h₅.major hs) ρ).up (by omega)
 
-theorem old_two (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 7)
+theorem old_two (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 8)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (ho : OpenPages R (P ∪ B) u v) (hk : l.Major J K)
     (ha : a ∈ A \ {u,v}) (hb : b ∈ A \ {u,v}) (ρ : Pins s) :

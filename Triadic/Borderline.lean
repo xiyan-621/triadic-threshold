@@ -12,7 +12,7 @@ variable {s : Tower} {l : Cut s} {J j k : ℕ → ℕ} {A R : SetOf} {B D U : Ed
   {m n : Ink s} {e f : Edge ℕ} {u v a : ℕ} {ρ : Pins s} {φ ψ : Factor s}
 
 theorem Regular.rises (h : l.Regular J) (hf : Flat B) (hc : 4 ≤ credit ∅ B) :
-    l.Rises J ∅ B 3 false (-6) := by
+    l.Rises J ∅ B 3 false (-7) := by
   constructor
   · intro A D m _ hd H hh hm ρ
     have hn : D.Nonempty := by
@@ -27,11 +27,11 @@ theorem Regular.rises (h : l.Regular J) (hf : Flat B) (hc : 4 ≤ credit ∅ B) 
 theorem Regular.border (h : l.Regular J) (H : Replacement A ∅ B u v 3 true) (hf : Flat B)
     (hc : 4 ≤ credit ∅ B) (hm : l.Mixed J (without B u v) m)
     (hj : l.Below (fun i => j i+1) J) (ρ : Pins s) :
-    l.Pairing false (-6) A ∅ ρ (words (without B u v) m) (fun i x =>
+    l.Pairing false (-7) A ∅ ρ (words (without B u v) m) (fun i x =>
       s.X i (j i+1) (edge x {u,v}) - s.Z i (j i+1) (edge x {u,v}) -
       s.back A ∅ (without B u v) v i (j i)*s.X i (j i) (edge x {u,v}) -
       s.lin i (j i)*s.reuse A u v j i x) := by
-  have h₁ := (fine_insert h H hf hm hj ρ).hard (by decide : (-8:ℤ) < -6)
+  have h₁ := (fine_insert h H hf hm hj ρ).hard (by decide : (-8:ℤ) < -7)
   have h₂ := (h.rises hf hc).polynomial h.read H hm hj.prev ρ
   apply (h₁.add h₂).congr
   exact Eventually.of_forall fun _ _ _ => by dsimp only [Tower.rawGap,Tower.centered];ring
@@ -43,7 +43,7 @@ theorem times_t_sq {b : Bool} {d : ℤ} {F : ℕ → ℝ} (hf : l.Rate b d F) :
 theorem Regular.border_scaled (h : l.Regular J) (H : Replacement A ∅ B u v 3 true) (hf : Flat B)
     (hc : 4 ≤ credit ∅ B) (hm : l.Mixed J (without B u v) m)
     (hj : l.Below (fun i => j i+1) J) (ρ : Pins s) :
-    l.H (-2) (fun i => s.t i^2 * Names.mass A ∅ (ρ i)
+    l.H (-3) (fun i => s.t i^2 * Names.mass A ∅ (ρ i)
       (fun x => words (without B u v) m i x * s.X i (j i+1) (edge x {u,v})) -
       s.back A ∅ (without B u v) v i (j i) * (s.t i^2 * Names.mass A ∅ (ρ i)
         (fun x => words (without B u v) m i x * s.X i (j i) (edge x {u,v}))) -

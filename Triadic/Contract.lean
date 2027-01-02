@@ -17,7 +17,7 @@ theorem Precision.mass_empty (h : l.Precision ε) (A : SetOf) (ρ : Pins s) (m :
     l.Near ε (value A ∅ ∅ ρ m) 1 := by
   apply h.lift
   apply ((l.unit_volume (ρ := ρ) (empty_subset A) (Eventually.of_forall fun _ => by simp)).up
-    (by decide : (-8:ℤ) ≤ -2)).of_eq
+    (by decide : (-8:ℤ) ≤ -3)).of_eq
   exact Eventually.of_forall fun _ => by
     apply congrArg (fun a : ℝ => a - 1)
     exact mass_congr fun _ _ => by simp [word]

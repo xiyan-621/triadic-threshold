@@ -81,7 +81,7 @@ variable {s : Tower} {l : Cut s} {J j k : ℕ → ℕ} {ε : ℕ → ℝ} {A : S
 theorem innovation_mean (h : l.Regular J) (hj : l.Timed J ε j) (hk : l.Timed J ε k) :
     l.Near ε (testedOffers (s.innov k) j) (3*two.root + two.root^3) := by
   have h₀ : l.Near ε (mean (atEdge (s.innov k))) 0 := by
-    apply (hj.near.prec.small ((h.read.past hk.le).scalar.up (by decide : (-6:ℤ) ≤ -2))).of_eq
+    apply (hj.near.prec.small ((h.read.past hk.le).scalar.up (by decide : (-6:ℤ) ≤ -3))).of_eq
     exact Eventually.of_forall fun i => average_Z s i _
   have h₁ := tri_ZBB h two_site hk hj hj (anyPins s)
   have h₂ := book_ZBB h four_site (by decide : 3 ∈ baseFour) (by decide) hk hj (anyPins s)

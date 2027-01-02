@@ -22,7 +22,7 @@ variable (s : Tower)
 abbrev V (i : ℕ) := Vert (s.data i).n
 def t (i : ℕ) := unit (s.data i).n
 def u (i : ℕ) := tol (s.t i) i
-def p (i : ℕ) := param s.μ (deviation s.side i) (s.t i)
+def p (i : ℕ) := param s.μ (s.data i).shift (s.t i)
 def c (i : ℕ) := s.p i * s.t i ^ 2
 def M (i : ℕ) := (s.data i).b.M
 def H (i : ℕ) := (s.data i).b.H
@@ -54,15 +54,14 @@ theorem negligible (m : ℕ) : ∀ᶠ i in atTop, s.u i ^ m ≤ s.t i := by
   exact (pow_le_pow_right₀ (s.u_one i) (hi.trans (Nat.lt_two_pow_self.le))).trans
     (s.u_power i).le
 
-theorem c_relation (i : ℕ) : s.c i = scaled s.μ (deviation s.side i) (s.t i) :=
+theorem c_relation (i : ℕ) : s.c i = scaled s.μ (s.data i).shift (s.t i) :=
   scaled_eq _ _ (s.positive i)
 
 theorem c_near (i : ℕ) :
     |s.c i - two.critical| ≤ (|s.μ|+1)/(s.t i)^2 := by
   rw [s.c_relation]
   apply scaled_near (s.positive i)
-  rw [abs_deviation,abs_of_nonneg (Nat.cast_nonneg _)]
-  exact (s.u_large i).trans (s.u_le i)
+  exact (s.data i).within
 
 theorem c_limit : Tendsto s.c atTop (𝓝 two.critical) := by
   have ht := ((tendsto_pow_atTop (by decide : (2:ℕ) ≠ 0)).comp s.grows).const_div_atTop (|s.μ|+1)

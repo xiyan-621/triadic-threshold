@@ -12,12 +12,12 @@ structure Level (R : SetOf) (B : Edges) (k : ℕ) (b : Bool) : Prop extends Clas
 
 structure Target (R : SetOf) (k : ℕ) (b : Bool) (d : ℤ) : Prop where
   weak : b = true → -4 ≤ d ∧ -2*(k:ℤ) ≤ d
-  fine : b = false → R = ∅ ∧ k = 3 ∧ d = -6
+  fine : b = false → R = ∅ ∧ k = 3 ∧ d = -7
 
 variable {s : Tower} {A R g h : SetOf} {B D : Edges} {u v : ℕ}
   {k : ℕ} {b : Bool} {d : ℤ}
 
-theorem Target.range (h : Target R k b d) : -6 ≤ d := by
+theorem Target.range (h : Target R k b d) : -7 ≤ d := by
   cases b
   · rw [(h.fine rfl).2.2]
   have := (h.weak rfl).1
@@ -39,7 +39,7 @@ def Counts (l : Cut s) (J : ℕ → ℕ) (R : SetOf) (k : ℕ) (b : Bool) (d : �
     l.Mixed J B m → ∀ ρ, l.Rate b d (value A R B ρ m)
 
 theorem large_count (hs : l.Readable J) (hp : l.Approx J) (ht : Target R k b d)
-    (hr : R ⊆ A) (hb : pts B ⊆ A) (H : Level R B k b) (hc : 84 ≤ credit R B)
+    (hr : R ⊆ A) (hb : pts B ⊆ A) (H : Level R B k b) (hc : 96 ≤ credit R B)
     (hm : l.Mixed J B m) (ρ : Pins s) : l.Rate b d (value A R B ρ m) := by
   cases b
   · obtain ⟨rfl,rfl,rfl⟩ := ht.fine rfl

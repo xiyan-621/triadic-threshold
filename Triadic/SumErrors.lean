@@ -15,7 +15,7 @@ theorem Readable.gauge (hs : l.Readable J) (hj : l.Below j J) (hk : l.Below k J)
   refine ⟨Eventually.of_forall fun _ => s.gauge_end _ _ _,?_⟩
   have h₁ := ((hs.x_bound hk).sub (Rate.const two.root)).abs
   have h₂ := ((hs.x_bound hj).sub (Rate.const two.root)).abs
-  exact ((l.narrow.top.add h₁).add h₂)
+  exact ((l.focused.top.add h₁).add h₂)
 
 theorem Readable.timed (hs : l.Readable J) (hj : l.Below j J) (hk : l.Below k J) :
     l.Timed J (fun i => s.gauge k i (j i)) j ∧ l.Timed J (fun i => s.gauge k i (j i)) k := by
@@ -26,17 +26,17 @@ theorem Readable.timed (hs : l.Readable J) (hj : l.Below j J) (hk : l.Below k J)
     rw [abs_div,abs_of_pos (s.gauge_pos _ _ _)]
     apply div_le_one_of_le₀ _ (s.gauge_pos _ _ _).le
     rw [Tower.gauge]
-    exact le_add_of_nonneg_left (add_nonneg (one_div_pos.mpr (s.positive _)).le (abs_nonneg _))
+    exact le_add_of_nonneg_left (add_nonneg (one_div_pos.mpr (s.zoom_pos _)).le (abs_nonneg _))
   refine ⟨hk,hp,Rate.of_const 1 ?_⟩
   filter_upwards with i
   rw [abs_div,abs_of_pos (s.gauge_pos _ _ _)]
   apply div_le_one_of_le₀ _ (s.gauge_pos _ _ _).le
-  exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (one_div_pos.mpr (s.positive _)).le)
+  exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (one_div_pos.mpr (s.zoom_pos _)).le)
     (abs_nonneg _)
 
 theorem Timed.compare (hj : l.Timed J ε j) (hk : l.Timed J ε k) :
     l.H 0 (fun i => s.gauge k i (j i) / ε i) := by
-  have h₀ := hj.near.prec.divide l.one_div_t
+  have h₀ := hj.near.prec.divide l.one_div_zoom
   apply ((h₀.add hk.near.error.abs).add hj.near.error.abs).of_eq
   filter_upwards [hj.near.prec.pos] with i hi
   rw [Tower.gauge,add_div,add_div,abs_div,abs_div,abs_of_pos hi]

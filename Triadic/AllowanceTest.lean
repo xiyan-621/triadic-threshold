@@ -51,7 +51,18 @@ theorem commonFund_le {x y : V} (hxy : x ≠ y) (A : Palette) (p : ℝ) (S I : C
   single_le_sum (s := distinctPairs V) (a := (x,y)) (f := fun a : V × V => pairFund A p a.1 a.2 S I)
     (fun _ _ => (exp_pos _).le) (show (x,y) ∈ distinctPairs V from mem_filter.mpr ⟨mem_univ _,hxy⟩)
 
-structure Plan (V : Type) where
+/-- An additional nonnegative test, in units of conditional probability. -/
+structure Rider (V : Type) [Fintype V] where
+  price : Palette → ℝ → Cert V → Cert V → ℝ
+  nn : ∀ A p S I, 0 ≤ price A p S I
+  fair : ∀ A p, 0 ≤ p → p < 1 → FairTest A p (price A p)
+
+def Rider.empty (V : Type) [Fintype V] : Rider V :=
+  ⟨fun _ _ _ _ => 0,fun _ _ _ _ => le_rfl,by
+    intro A p hp hp' S I i h hi he
+    simp⟩
+
+structure Plan (V : Type) [Fintype V] where
   H : ℝ
   r : ℝ
   M : ℕ
@@ -62,6 +73,7 @@ structure Plan (V : Type) where
   small : l ≤ 1
   pos : 0 < l
   valid : ValidProbe l P
+  extra : Rider V
 
 namespace Plan
 variable (b : Plan V)
@@ -73,18 +85,19 @@ def fund (A : Palette) (p : ℝ) (S I : Cert V) (X : Tape V) :=
   b.H * ((exp b.r)⁻¹ * commonFund A p S I + b.P X)
 
 def openRoom (A : Palette) (p : ℝ) (S I : Cert V) (X : Tape V) :=
-  Observed A S I ∧ b.fund A p S I X < b.H * score A S I p b.payoff
+  Observed A S I ∧ b.fund A p S I X + b.H * b.extra.price A p S I < b.H * score A S I p b.payoff
 
 def cheap (A : Palette) (p : ℝ) :=
-  2*b.M + b.H*((exp b.r)⁻¹*(Fintype.card V:ℝ)^2 + b.P 0) <
+  2*b.M + b.H*((exp b.r)⁻¹*(Fintype.card V:ℝ)^2 + b.P 0) +
+    b.H * b.extra.price A p ∅ (coords V A) <
     b.H * avg (coords V A) p (fun T => b.payoff (graph A T))
 
 theorem start (h : b.cheap A p) : b.openRoom A p ∅ (coords V A) 0 := by
   refine ⟨.start,?_⟩
   rw [score_empty,fund,quadraticFund_start]
-  exact lt_of_le_of_lt (add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add
+  exact lt_of_le_of_lt (add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add
     (mul_le_mul_of_nonneg_left (commonFund_initial V A p) (by positivity)) le_rfl)
-    b.positive.le)) h
+    b.positive.le)) le_rfl) h
 
 theorem fair (A : Palette) (hp : 0 ≤ p) (hp' : p < 1) (X : Tape V) (k : ℕ) :
     FairTest A p (fun S I => b.fund A p S I (freeze X k (innovation A p S I))) :=
@@ -98,12 +111,14 @@ theorem advance {X : Tape V} {k : ℕ} (h : b.openRoom A p S I X) (hc : Current 
     b.openRoom A p (insert i S) (I.erase i)
       (freeze X k (innovation A p (insert i S) (I.erase i))) := by
   have ht : Room A p b.H b.payoff
-      (fun S I => b.fund A p S I (freeze X k (innovation A p S I))) S I := by
+      (fun S I => b.fund A p S I (freeze X k (innovation A p S I)) +
+        b.H * b.extra.price A p S I) S I := by
     unfold Room
     dsimp only
     rw [hc.eq]
     exact h
-  exact ht.next hp hp'.le (b.fair A hp hp' X k) hi he
+  exact ht.next hp hp'.le ((b.fair A hp hp' X k).add
+    ((b.extra.fair A p hp hp').scale b.positive.le)) hi he
 
 end Plan
 end Triadic

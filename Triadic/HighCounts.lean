@@ -1,6 +1,6 @@
 import Triadic.Exception
 
-/-! # Matching the fluctuation scale on all flat patterns of credit at least five -/
+/-! # Improving on the fluctuation scale on all flat patterns of credit at least five -/
 noncomputable section
 open Finset Real Filter
 open scoped Classical
@@ -55,7 +55,7 @@ theorem high_reuse (h : l.Regular J) (p : Base A B u v)
   Pairing.sum (S := A \ {u,v}) (F := fun i x a => strip (s.edges j) u v a i x)
     fun _ ha => high_strip h p hc hm hj ha ρ
 
-theorem Regular.clears (h : l.Regular J) : l.Clears J ∅ 3 false (-6) := by
+theorem Regular.clears (h : l.Regular J) : l.Clears J ∅ 3 false (-7) := by
   intro A B u v m j H hm hj ρ
   obtain ⟨hf,hc⟩ := H.level.fine rfl
   have hr := high_reuse h (H.base hf) (by rw [without,insert_erase H.mem];exact hc) hm hj.prev ρ
@@ -63,7 +63,7 @@ theorem Regular.clears (h : l.Regular J) : l.Clears J ∅ 3 false (-6) := by
   exact ((hh.add (hr.smul (h.read.lin_rate hj.prev).soft)).hard (by decide)).congr
     (Eventually.of_forall fun _ _ _ => (sub_add_cancel _ _).symm)
 
-theorem Regular.high (h : l.Regular J) : l.Counts J ∅ 3 false (-6) :=
+theorem Regular.high (h : l.Regular J) : l.Counts J ∅ 3 false (-7) :=
   transfer h.read h.approx h.short ⟨by simp,by simp⟩ h.clears
 
 end Cut

@@ -40,7 +40,7 @@ theorem Contribution.finish (h : l.Contribution ε A ρ (fun i x => φ i x - g i
     l.Near ε (fun i => s.t i^2 * (avgPins A ∅ ρ φ i - g i)) z := by
   have hh := l.unit_volume (ρ := ρ) (empty_subset A) (Eventually.of_forall fun _ => by simp)
   apply Near.move h
-  apply ((times_t_sq (hh.mulR hg)).up (by decide : (4+ -8:ℤ) ≤ -2)).of_eq
+  apply ((times_t_sq (hh.mulR hg)).up (by decide : (4+ -8:ℤ) ≤ -3)).of_eq
   filter_upwards with i
   have he : Names.mass A ∅ (ρ i) (fun _ => g i) = Names.mass A ∅ (ρ i) (fun _ => 1) * g i := by
     rw [← mass_mul];simp only [one_mul]

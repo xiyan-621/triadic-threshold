@@ -35,24 +35,24 @@ namespace Tower
 variable (s : Tower)
 
 def gauge (k : ℕ → ℕ) (i j : ℕ) :=
-  (1/s.t i + |s.x i (k i) - two.root|) + |s.x i j - two.root|
+  (1/s.zoom i + |s.x i (k i) - two.root|) + |s.x i j - two.root|
 
 theorem gauge_pos (k : ℕ → ℕ) (i j : ℕ) : 0 < s.gauge k i j := by
-  have := s.positive i
+  have := s.zoom_pos i
   unfold gauge
   positivity
 
-theorem gauge_end (k : ℕ → ℕ) (i j : ℕ) : 1 / s.t i ≤ s.gauge k i j :=
+theorem gauge_end (k : ℕ → ℕ) (i j : ℕ) : 1 / s.zoom i ≤ s.gauge k i j :=
   le_add_of_le_of_nonneg (le_add_of_nonneg_right (abs_nonneg _)) (abs_nonneg _)
 
 theorem gauge_ratio (k : ℕ → ℕ) (i j : ℕ)
-    (hd : |s.drift i j| ≤ 1 / s.t i / 10) : s.gauge k i j / s.gauge k i (j+1) ≤ 4 := by
+    (hd : |s.drift i j| ≤ 1 / s.zoom i / 10) : s.gauge k i j / s.gauge k i (j+1) ≤ 4 := by
   have h₁ := abs_sub_le (two.critical*two.F (s.x i j)) (s.x i (j+1)) two.root
   rw [abs_sub_comm _ (s.x i (j+1))] at h₁
   rw [div_le_iff₀ (s.gauge_pos _ _ _),gauge,gauge]
   rw [drift] at hd
   linarith only [h₁,hd,secant_bound (s.x_nn i j),abs_nonneg (s.x i (k i)-two.root),
-    abs_nonneg (s.x i (j+1)-two.root),one_div_pos.mpr (s.positive i)]
+    abs_nonneg (s.x i (j+1)-two.root),one_div_pos.mpr (s.zoom_pos i)]
 
 def dampWeight (A : SetOf) (k : ℕ → ℕ) (i j : ℕ) :=
   s.a A i j * s.gauge k i j / s.gauge k i (j+1)
@@ -62,12 +62,12 @@ namespace Cut
 variable {s : Tower} {l : Cut s} {J j k : ℕ → ℕ}
 
 theorem Regular.precise_step (h : l.Regular J) (hj : l.Below (fun i => j i+1) J) :
-    ∀ᶠ i in l.L, |s.drift i (j i)| ≤ 1 / s.t i / 10 := by
-  have ht : l.H 2 s.t := (Rate.zpow_t 1).of_eq (Eventually.of_forall fun _ => by simp)
+    ∀ᶠ i in l.L, |s.drift i (j i)| ≤ 1 / s.zoom i / 10 := by
+  have ht := l.zoom_rate
   have hh := ((h.drift hj).mul ht.soft).trim (by decide) (1/10) (by norm_num)
   filter_upwards [hh] with i hi
-  rw [abs_mul,abs_of_pos (s.positive i)] at hi
-  rw [div_right_comm,le_div_iff₀ (s.positive i)]
+  rw [abs_mul,abs_of_pos (s.zoom_pos i)] at hi
+  rw [div_right_comm,le_div_iff₀ (s.zoom_pos i)]
   exact hi
 
 theorem Regular.weighted (h : l.Regular J) (A : SetOf) (k : ℕ → ℕ) :
@@ -84,8 +84,8 @@ theorem Regular.weighted (h : l.Regular J) (A : SetOf) (k : ℕ → ℕ) :
     exact Eventually.of_forall fun _ => mul_div_assoc _ _ _
   filter_upwards [hh,l.ev s.c_range,l.dilute_range A] with i hi hc ha
   intro hx
-  have ht := s.positive i
-  exact ratio_step (z := 1/s.t i + |s.x i (k i)-two.root|) (y := s.x i (j i+1))
+  have ht := s.zoom_pos i
+  exact ratio_step (z := 1/s.zoom i + |s.x i (k i)-two.root|) (y := s.x i (j i+1))
     (s.x_nn i (j i)) (by positivity) (ratio_estimate (s.x_nn _ _) hc ha hx)
     (hi.trans (div_le_div_of_nonneg_right (le_add_of_nonneg_right (abs_nonneg _)) (by norm_num)))
 

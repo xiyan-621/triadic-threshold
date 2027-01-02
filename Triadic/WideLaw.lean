@@ -7,13 +7,13 @@ namespace Triadic.Fine.Cut
 open Names
 
 def WideLaw {s : Tower} (l : Cut s) (J : ℕ → ℕ) (U : Edges) :=
-  ∀ {A R S B P n d φ m}, n ≤ 7 → Support A R S B P n → l.Weight J S P d φ →
+  ∀ {A R S B P n d φ m}, n ≤ 8 → Support A R S B P n → l.Weight J S P d φ →
     l.Coloured J B U m → ∀ ρ, l.O (d-(n:ℤ)) (integral A R B ρ φ m)
 
 variable {s : Tower} {l : Cut s} {J : ℕ → ℕ} {A R S : SetOf} {B P U D : Edges}
   {n u v a : ℕ} {d : ℤ} {φ ψ : Factor s} {m : Ink s} {e f : Edge ℕ}
 
-theorem WideLaw.absorb (h : l.WideLaw J (U.erase e)) (hs : l.Readable J) (hn : n ≤ 7)
+theorem WideLaw.absorb (h : l.WideLaw J (U.erase e)) (hs : l.Readable J) (hn : n ≤ 8)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ)
     (hm : l.Coloured J B U m) (hc : Absorb B S e) (ρ : Pins s) :
     l.O (d-(n:ℤ)) (integral A R B ρ φ m) := by
@@ -32,7 +32,7 @@ theorem WideLaw.absorb (h : l.WideLaw J (U.erase e)) (hs : l.Readable J) (hn : n
     by unfold word;exact (prod_sdiff hd).symm.trans (mul_comm _ _)
   rw [hv,mul_assoc]
 
-theorem WideLaw.error (h : l.WideLaw J (U.erase e)) (hn : n ≤ 7) (hn' : 0 < n)
+theorem WideLaw.error (h : l.WideLaw J (U.erase e)) (hn : n ≤ 8) (hn' : 0 < n)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : e ∈ B) (hr : l.Weight J (S ∪ e) {e} (-1) ψ) (ρ : Pins s) :
     l.Pairing true (d-(n:ℤ)) A R ρ (mix φ (B.erase e) m) ψ := by
@@ -42,7 +42,7 @@ theorem WideLaw.error (h : l.WideLaw J (U.erase e)) (hn : n ≤ 7) (hn' : 0 < n)
   have hh := h (by omega) (H.error he hn') h₁ (hm.sub (erase_subset _ _) (not_mem_erase _ _)) ρ
   exact hh.up (by omega)
 
-theorem wide_old (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 7)
+theorem wide_old (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hn : n ≤ 8)
     (H : Support A R S B P n) (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (ha : a ∈ A) (hf : f ∈ page u v a)
     (ho : OpenEdge R (P ∪ B) f) (hr : l.Weight J (S ∪ {u,v,a}) {f} (-4) ψ)

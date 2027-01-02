@@ -40,11 +40,16 @@ theorem next_box {Y : Tape V} {T J : Cert V} (hp : 0 ≤ p) (hp' : p < 1)
   exact ⟨neg_le_neg ((odds_mono hp hp' (card_le_card (hl.sub e))).trans (ho e)),
     (neg_nonpos.mpr (odds_nn hp hp' _)).trans zero_le_one⟩
 
-theorem Plan.fund_le (hp : 0 ≤ p) (hp' : p < 1) (h : b.openRoom A p S I X) :
-    b.fund A p S I X < b.H := by
+theorem Plan.total_le (hp : 0 ≤ p) (hp' : p < 1) (h : b.openRoom A p S I X) :
+    b.fund A p S I X + b.H * b.extra.price A p S I < b.H := by
   have h' : score A S I p b.payoff ≤ 1 :=
     (avg_mono hp hp'.le (g := fun _ => 1) (fun _ => flag_le _)).trans (avg_const _ _ _).le
   exact h.2.trans_le (mul_le_of_le_one_right b.positive.le h')
+
+theorem Plan.fund_le (hp : 0 ≤ p) (hp' : p < 1) (h : b.openRoom A p S I X) :
+    b.fund A p S I X < b.H :=
+  lt_of_le_of_lt (le_add_of_nonneg_right (mul_nonneg b.positive.le (b.extra.nn _ _ _ _)))
+    (Plan.total_le hp hp' h)
 
 namespace ControlledRound
 variable (h : ControlledRound b A p S I X)
@@ -54,6 +59,15 @@ theorem aux_nonneg :
     0 ≤ b.H * ((exp b.r)⁻¹ * commonFund A p S I + b.P X) :=
   mul_nonneg b.positive.le (add_nonneg
     (mul_nonneg (by positivity) (commonFund_nn _ _ _ _)) (b.valid.pos X h.2.1))
+
+theorem price_lt (hp : 0 ≤ p) (hp' : p < 1) (hm : (graph A S).card ≤ b.M) :
+    b.extra.price A p S I < 1 := by
+  have hn := (sq_nonneg _).trans (square_le_quadraticFund hp hp' hm h.2.2)
+  have ht := Plan.total_le hp hp' h.1
+  unfold Plan.fund at ht
+  apply lt_of_mul_lt_mul_left _ b.positive.le
+  rw [mul_one]
+  linarith only [hn,ht,h.aux_nonneg]
 
 theorem coarse (hp : 0 ≤ p) (hp' : p < 1) :
     (balanceSum A p S I)^2 < b.H + 2*(graph A S).card := by
@@ -91,7 +105,8 @@ theorem tests (hp : 0 ≤ p) (hp' : p < 1) (hm : (graph A S).card ≤ b.M) :
 theorem possible (hp : 0 ≤ p) (hp' : p < 1) (hm : (graph A S).card ≤ b.M) :
     0 < score A S I p b.payoff := by
   have hn := (sq_nonneg _).trans (square_le_quadraticFund hp hp' hm h.2.2)
-  exact pos_of_mul_pos_right ((add_nonneg hn h.aux_nonneg).trans_lt h.1.2) b.positive.le
+  exact pos_of_mul_pos_right ((add_nonneg (add_nonneg hn h.aux_nonneg)
+    (mul_nonneg b.positive.le (b.extra.nn _ _ _ _))).trans_lt h.1.2) b.positive.le
 
 theorem success (hp : 0 ≤ p) (hp' : p < 1) (hm : (graph A S).card ≤ b.M)
     (he : Processed A (graph A S) S I) : b.goal (graph A S) := by

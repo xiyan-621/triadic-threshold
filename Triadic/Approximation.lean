@@ -41,7 +41,7 @@ theorem Weak.mark (h : l.Weak J j k b c) (huv : u ≠ v) (S : SetOf) :
   exact hi.2 _ _ (fun he => huv ((inj_iff.mp hx).2 hu hv he))
 
 theorem wide_step (h : l.WideLaw J (U.erase {u,v})) (hs : l.Readable J) (hp : l.Approx J)
-    (hn : n ≤ 7) (hn' : 0 < n) (H : Support A R S B P n)
+    (hn : n ≤ 8) (hn' : 0 < n) (H : Support A R S B P n)
     (hw : l.Weight J S P d φ) (hm : l.Coloured J B U m)
     (he : ({u,v} : Edge ℕ) ∈ B) (hl : Loose B {u,v}) (hx : l.ObservedX J m {u,v})
     (ρ : Pins s) : l.O (d-(n:ℤ)) (integral A R B ρ φ m) := by

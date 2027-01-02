@@ -4,7 +4,7 @@ import Triadic.FactorialMean
 # Local arithmetic at an adjustable precision
 
 The same formulas are needed with bounded error along a whole path and
-with error O(1/t) at the bottleneck. An intermediate precision also lets
+with error O(t^(-3/2)) at the bottleneck. An intermediate precision also lets
 us sum a damped recurrence without truncating it at a logarithmic time.
 -/
 noncomputable section
@@ -13,11 +13,23 @@ open scoped Classical
 namespace Triadic.Fine
 open Names
 
+/-- At a bounded window coordinate, a relevant step is within order t^(-3/2). -/
+def Tower.zoom (s : Tower) (i : ℕ) := s.v i ^ 3
+
+theorem Tower.zoom_pos (s : Tower) (i : ℕ) : 0 < s.zoom i := pow_pos (s.v_pos i) 3
+
+theorem Tower.zoom_le (s : Tower) (i : ℕ) : s.t i ≤ s.zoom i := by
+  rw [Tower.zoom,← s.v_sq i]
+  exact pow_le_pow_right₀ (s.v_one i) (by decide)
+
+theorem Tower.zoom_sq (s : Tower) (i : ℕ) : s.zoom i ^ 2 = s.t i ^ 3 := by
+  rw [Tower.zoom,← s.v_sq i];ring
+
 namespace Cut
 variable {s : Tower} {l : Cut s} {ε f g : ℕ → ℝ} {a b : ℝ} {d : ℤ}
 
 structure Precision (l : Cut s) (ε : ℕ → ℝ) : Prop where
-  low : ∀ᶠ i in l.L, 1 / s.t i ≤ ε i
+  low : ∀ᶠ i in l.L, 1 / s.zoom i ≤ ε i
   top : l.H 0 ε
 
 structure Near (l : Cut s) (ε f : ℕ → ℝ) (a : ℝ) : Prop where
@@ -25,37 +37,47 @@ structure Near (l : Cut s) (ε f : ℕ → ℝ) (a : ℝ) : Prop where
   error : l.H 0 (fun i => (f i - a) / ε i)
 
 theorem Precision.pos (h : l.Precision ε) : ∀ᶠ i in l.L, 0 < ε i :=
-  h.low.mono fun i hi => (one_div_pos.mpr (s.positive i)).trans_le hi
+  h.low.mono fun i hi => (one_div_pos.mpr (s.zoom_pos i)).trans_le hi
 
 theorem standard (l : Cut s) : l.Precision (fun _ => 1) :=
-  ⟨Eventually.of_forall fun _ => div_le_one_of_le₀ (s.one _) (s.positive _).le,Rate.const _⟩
+  ⟨Eventually.of_forall fun _ => div_le_one_of_le₀ ((s.one _).trans (s.zoom_le _)) (s.zoom_pos _).le,Rate.const _⟩
 
 theorem one_div_t (l : Cut s) : l.H (-2) (fun i => 1 / s.t i) := by
   simpa only [pow_one] using (show l.H (0-2*(1:ℕ)) _ from (Rate.const 1).div_t 1)
 
 theorem narrow (l : Cut s) : l.Precision (fun i => 1 / s.t i) :=
-  ⟨Eventually.of_forall fun _ => le_rfl,l.one_div_t.up (by decide)⟩
+  ⟨Eventually.of_forall fun i => one_div_le_one_div_of_le (s.positive i) (s.zoom_le i),
+    l.one_div_t.up (by decide)⟩
+
+theorem zoom_rate (l : Cut s) : l.H 3 s.zoom := by
+  simpa only [Tower.zoom,zpow_natCast] using
+    (Rate.zpow_v (l := l) (b := false) (3:ℕ))
+
+theorem one_div_zoom (l : Cut s) : l.H (-3) (fun i => 1 / s.zoom i) := by
+  simpa only [Tower.zoom,one_div,zpow_neg,zpow_natCast] using
+    (Rate.zpow_v (l := l) (b := false) (-((3:ℕ):ℤ)))
+
+theorem focused (l : Cut s) : l.Precision (fun i => 1 / s.zoom i) :=
+  ⟨Eventually.of_forall fun _ => le_rfl,l.one_div_zoom.up (by decide)⟩
 
 theorem Precision.const (h : l.Precision ε) (a : ℝ) : l.Near ε (fun _ => a) a :=
   ⟨h, Rate.zero.of_eq (Eventually.of_forall fun _ => by simp)⟩
 
-theorem Precision.divide (h : l.Precision ε) (hf : l.H (-2) f) :
+theorem Precision.divide (h : l.Precision ε) (hf : l.H (-3) f) :
     l.H 0 (fun i => f i / ε i) := by
-  have ht : l.H 2 s.t := (Rate.zpow_t 1).of_eq
-    (Eventually.of_forall fun _ => by simp)
-  apply (hf.mul ht).of_le
+  apply (hf.mul l.zoom_rate).of_le
   filter_upwards [h.low,h.pos] with i hi hp
-  rw [abs_div,abs_of_pos hp,abs_mul,abs_of_pos (s.positive i),div_le_iff₀ hp,mul_assoc]
+  rw [abs_div,abs_of_pos hp,abs_mul,abs_of_pos (s.zoom_pos i),div_le_iff₀ hp,mul_assoc]
   exact le_mul_of_one_le_right (abs_nonneg _) (by
-    rw [mul_comm];exact (div_le_iff₀ (s.positive i)).mp hi)
+    rw [mul_comm];exact (div_le_iff₀ (s.zoom_pos i)).mp hi)
 
-theorem Precision.lift (h : l.Precision ε) (hf : l.H (-2) (fun i => f i - a)) :
+theorem Precision.lift (h : l.Precision ε) (hf : l.H (-3) (fun i => f i - a)) :
     l.Near ε f a := ⟨h,h.divide hf⟩
 
-theorem Precision.tiny (h : l.Precision ε) (hf : l.O d f) (hd : d < -2) : l.Near ε f 0 :=
+theorem Precision.tiny (h : l.Precision ε) (hf : l.O d f) (hd : d < -3) : l.Near ε f 0 :=
   h.lift (by simpa only [sub_zero] using hf.hard hd)
 
-theorem Precision.small (h : l.Precision ε) (hf : l.H (-2) f) : l.Near ε f 0 :=
+theorem Precision.small (h : l.Precision ε) (hf : l.H (-3) f) : l.Near ε f 0 :=
   h.lift (by simpa only [sub_zero] using hf)
 
 theorem Near.rate (h : l.Near ε f a) : l.H 0 f := by
@@ -100,12 +122,12 @@ theorem Near.div (h : l.Near ε f a) (c : ℝ) :
     l.Near ε (fun i => f i/c) (a/c) := by
   simpa only [div_eq_mul_inv] using h.mul (h.prec.const c⁻¹)
 
-theorem Near.move (h : l.Near ε f a) (hg : l.H (-2) (fun i => g i - f i)) :
+theorem Near.move (h : l.Near ε f a) (hg : l.H (-3) (fun i => g i - f i)) :
     l.Near ε g a :=
   (((h.prec.small hg).add h).change (zero_add _)).of_eq
     (Eventually.of_forall fun _ => (sub_add_cancel _ _).symm)
 
-theorem Near.replace (h : l.Near ε f a) (hg : l.O d (fun i => g i - f i)) (hd : d < -2) :
+theorem Near.replace (h : l.Near ε f a) (hg : l.O d (fun i => g i - f i)) (hd : d < -3) :
     l.Near ε g a := h.move (hg.hard hd)
 
 end Cut
