@@ -21,6 +21,21 @@ open Lean Elab Command
 #check Triadic.Fine.correction_bounds
 #check Triadic.r4_shift_limit
 #check Triadic.r4_at_critical
+#check Triadic.r4_position_limit
+#check Triadic.r4_median_position
+#check Triadic.r4_width_limit
+#check Triadic.decileConstant_pos
+#check Triadic.decileConstant_eq
+#check Triadic.decileConstant_bounds
+#check Triadic.r4_decile_limit
+#check Triadic.r4_decile_exact
+#check Triadic.r4_certified_width
+#check Triadic.r4_gaussian_window
+#check Triadic.r4_fixed_profile
+#check Triadic.r4_corrected_centre
+#check Triadic.r4_uniform_profile
+#check Triadic.r4_uniform_position
+#check Triadic.r4_uniform_width
 
 #print axioms Triadic.sharp_threshold
 #print axioms Triadic.book_threshold
@@ -35,6 +50,15 @@ open Lean Elab Command
 #print axioms Triadic.r4_window
 #print axioms Triadic.r4_second_order
 #print axioms Triadic.r4_at_critical
+#print axioms Triadic.r4_decile_limit
+#print axioms Triadic.r4_decile_exact
+#print axioms Triadic.r4_certified_width
+#print axioms Triadic.r4_gaussian_window
+#print axioms Triadic.r4_fixed_profile
+#print axioms Triadic.r4_corrected_centre
+#print axioms Triadic.r4_uniform_profile
+#print axioms Triadic.r4_uniform_position
+#print axioms Triadic.r4_uniform_width
 
 run_cmd do
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
@@ -57,7 +81,20 @@ run_cmd do
     ``Triadic.r4_window, ``Triadic.r4_second_order, ``Triadic.r4_decile_window,
     ``Triadic.r4_position_bound, ``Triadic.r4_shift_limit, ``Triadic.r4_above_window,
     ``Triadic.r4_below_window, ``Triadic.r4_offset_zero, ``Triadic.r4_offset_one,
-    ``Triadic.r4_at_critical]
+    ``Triadic.r4_at_critical,
+    ``Triadic.Normal.cdf_neg, ``Triadic.Normal.cdf_top,
+    ``Triadic.Normal.level, ``Triadic.Normal.quantile_bounds,
+    ``Triadic.Normal.Barrier.pay_step, ``Triadic.Normal.Barrier.guard_fair,
+    ``Triadic.Fine.Cut.clean_residual, ``Triadic.Fine.Cut.critical_expansion,
+    ``Triadic.Fine.heat_contradiction, ``Triadic.Fine.profile,
+    ``Triadic.Fine.inv_profile, ``Triadic.Fine.precise_sigma,
+    ``Triadic.r4_position_limit, ``Triadic.r4_median_position,
+    ``Triadic.r4_width_limit, ``Triadic.decileConstant_pos,
+    ``Triadic.decileConstant_eq, ``Triadic.decileConstant_bounds,
+    ``Triadic.r4_decile_limit, ``Triadic.r4_decile_exact,
+    ``Triadic.r4_certified_width, ``Triadic.r4_gaussian_window,
+    ``Triadic.r4_fixed_profile, ``Triadic.r4_corrected_centre,
+    ``Triadic.r4_uniform_profile, ``Triadic.r4_uniform_position, ``Triadic.r4_uniform_width]
   for name in targets do
     unless (← getEnv).contains name do
       throwError "Missing theorem {name}"

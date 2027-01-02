@@ -70,7 +70,20 @@ def main (args : List String) : IO Unit := do
       `Triadic.sparse_or_complete, `Triadic.log_affinity_bound, `Triadic.Birth.linear_excess,
       `Triadic.book_location, `Triadic.book_window_rates, `Triadic.finite_recurrence, `Triadic.escape_count,
       `Triadic.r4_deciles, `Triadic.r4_second_order, `Triadic.r4_window, `Triadic.r4_decile_window,
-      `Triadic.r4_shift_limit, `Triadic.r4_above_window, `Triadic.r4_below_window, `Triadic.r4_at_critical] do
+      `Triadic.r4_shift_limit, `Triadic.r4_above_window, `Triadic.r4_below_window, `Triadic.r4_at_critical,
+      `Triadic.Normal.cdf_neg, `Triadic.Normal.cdf_top,
+      `Triadic.Normal.level, `Triadic.Normal.quantile_bounds,
+      `Triadic.Normal.Barrier.pay_step, `Triadic.Normal.Barrier.guard_fair,
+      `Triadic.Fine.Cut.clean_residual, `Triadic.Fine.Cut.critical_expansion,
+      `Triadic.Fine.heat_contradiction, `Triadic.Fine.profile,
+      `Triadic.Fine.inv_profile, `Triadic.Fine.precise_sigma,
+      `Triadic.r4_position_limit, `Triadic.r4_median_position,
+      `Triadic.r4_width_limit, `Triadic.decileConstant_pos,
+      `Triadic.decileConstant_eq, `Triadic.decileConstant_bounds,
+      `Triadic.r4_decile_limit, `Triadic.r4_decile_exact,
+      `Triadic.r4_certified_width, `Triadic.r4_gaussian_window,
+      `Triadic.r4_fixed_profile, `Triadic.r4_corrected_centre,
+    `Triadic.r4_uniform_profile, `Triadic.r4_uniform_position, `Triadic.r4_uniform_width] do
     unless (checked.toKernelEnv.find? target).isSome do
       throw <| IO.userError s!"Missing result after replay: {target}"
   IO.println "Kernel replay passed."

@@ -2,13 +2,16 @@
 
 **独立书图闭包的传播阈值与临界窗口** · Lean 4.19.0 · Mathlib v4.19.0
 
-**Paper III gives matching upper and lower bounds for the two-page process.** Any two distinct fixed interior quantiles are separated by $\Theta(n^{-5/4})$. Their common displacement from the leading threshold is $-\mu/n+O(n^{-5/4})$, with $\mu=(272-59\sqrt{10})/128$. At $p=C/\sqrt n$ the propagation probability tends to one.
+**Paper IV determines the limiting width.** For independent two-page book closure, the distance from 10% to 90% multiplied by $n^{5/4}$ converges to **1.54589398712946991073…**. More generally the entire transition has a uniform Gaussian approximation. The [exact integral and the convergence theorem](Triadic/WidthCertificate.lean) are checked in Lean.
+
+**第四篇已证明缩放窗口宽度收敛到常数，给出了精确公式、严格有理数界和整个窗口的高斯极限。** [中文论文](paper/gaussian-window-zh.pdf) · [中文导读](#中文导读) · [Lean 证明](Triadic/WidthCertificate.lean)
 
 | Paper | English | 中文 | Main Lean statements |
 | --- | --- | --- | --- |
 | I · Sharp propagation thresholds | [PDF, 9 pp.](paper/threshold.pdf) | [精确传播阈值，9 页](paper/threshold-zh.pdf) | [Threshold](Triadic/Rounds.lean) · [Quantiles](Triadic/Comparison.lean) |
 | II · Critical windows and finite-size bounds | [PDF, 12 pp.](paper/window.pdf) | [临界窗口与有限规模偏差，12 页](paper/window-zh.pdf) | [Rates](Triadic/Rates.lean) · [Recursion](Triadic/Recurrence.lean) |
 | III · The sharp window and a second-order shift | [PDF, 14 pp.](paper/sharp-window.pdf) · [LaTeX](paper/sharp-window.tex) | [精确窗口与二阶位移，12 页](paper/sharp-window-zh.pdf) · [LaTeX](paper/sharp-window-zh.tex) | [Order and shift](Triadic/ExactWindow.lean) · [Tails](Triadic/WindowTails.lean) · [Critical point](Triadic/CriticalPoint.lean) |
+| IV · The Gaussian profile and limiting width | [PDF, 9 pp.](paper/gaussian-window.pdf) · [LaTeX](paper/gaussian-window.tex) | [高斯极限与宽度常数，8 页](paper/gaussian-window-zh.pdf) · [LaTeX](paper/gaussian-window-zh.tex) | [Profile](Triadic/WidthConstant.lean) · [Uniformity](Triadic/UniformInverse.lean) · [Exact limit](Triadic/WidthCertificate.lean) |
 
 These anonymous research drafts were developed with OpenAI Codex. They have not been peer reviewed. The interpretation of earlier papers and the numerical programs are separate from the Lean proofs.
 
@@ -51,7 +54,34 @@ $$
 
 The probability $P_n(p)$ [tends to one or zero](Triadic/WindowTails.lean) as $Y_n$ tends to $+\infty$ or $-\infty$, respectively. Thus at $p=C/\sqrt n-a/n$ it [tends to one for $a<\mu$ and zero for $a>\mu$](Triadic/CriticalPoint.lean), including the limit one for $a=0$.
 
-**Remaining questions.** Does $n^{5/4}(p_n(v)-p_n(u))$ have a limit? What is the profile at fixed $Y_n$, including the corrected centre $Y_n=0$? Do other page counts have the same width exponent? The [simulations](checks/README.md#paper-iii) illustrate finite sizes and play no role in the proof.
+### Paper IV · From the sharp order to an exact limit
+
+Write $\xi=\sqrt{(\sqrt{10}-2)/3}$, $F(x)=1+2x^2+x^4/2$, $\sigma=\sqrt{2\xi}/F(\xi)$ and let $\Phi$ be the standard Gaussian distribution function. The [uniform profile theorem](Triadic/UniformProfile.lean) gives
+
+$$
+\sup_{0\le p\le 1}\left|P_n(p)-\Phi(Y_n/\sigma)\right|\longrightarrow0.
+$$
+
+At the corrected centre $p=C/\sqrt n-\mu/n$, the limit is $1/2$. [Inversion](Triadic/GaussianQuantile.lean) gives
+
+$$
+p_n(u)=\frac{C}{\sqrt n}-\frac\mu n+\frac{\sigma\Phi^{-1}(u)}{n^{5/4}}+o(n^{-5/4}),
+$$
+
+$$
+n^{5/4}(p_n(v)-p_n(u))=\sigma(\Phi^{-1}(v)-\Phi^{-1}(u))+o(1).
+$$
+
+Both errors are [uniform on compact intervals of levels inside $(0,1)$](Triadic/UniformInverse.lean). The second statement controls absolute error when the two levels move together. At $u=0.1$ and $v=0.9$, the limit is
+
+$$
+K=2\sigma\Phi^{-1}(0.9),\qquad
+1.54589398712946991072<K<1.54589398712946991074.
+$$
+
+[`r4_decile_exact` and `r4_certified_width`](Triadic/WidthCertificate.lean) prove the formula and rational enclosure without a distributional assumption. The [independent arithmetic check](checks/check_limit.py) uses only integers and fractions. This enclosure applies to $K$ itself. The [simulations](checks/README.md#paper-iii) illustrate finite sizes and play no role in the limit theorem.
+
+**Further questions.** Can one bound the rate of uniform convergence effectively? What is the next term in the location of the median? Do other page counts have the same profile?
 
 ## General bounds from Paper II
 
@@ -93,9 +123,10 @@ python -B checks/verify.py
 python -B checks/finite.py
 python -B checks/forward.py
 python -B checks/check_paper.py
+python -B checks/check_limit.py
 ```
 
-The project pins Lean and Mathlib. [Audit.lean](Audit.lean) checks 59 declarations against `propext`, `Classical.choice` and `Quot.sound`. [Replay.lean](Replay.lean) replays the local declarations over imported dependencies, rejects local axioms and fails if a theorem would be skipped. The verified run replayed 3,648 declarations from 251 local modules and skipped 283 unsafe or partial compiler helpers. No theorem was skipped.
+The project pins Lean and Mathlib. [Audit.lean](Audit.lean) checks 86 declarations against `propext`, `Classical.choice` and `Quot.sound`. [Replay.lean](Replay.lean) replays the local declarations over imported dependencies, rejects local axioms and fails if a theorem would be skipped. The verified run replayed 3,897 declarations from 273 local modules and skipped 301 unsafe or partial compiler helpers. No theorem was skipped.
 
 [Lean guide](Triadic/README.md) · [Rebuild the papers](paper/README.md) · [Numerical checks and archived samples](checks/README.md)
 
@@ -113,6 +144,15 @@ n\left(\frac C{\sqrt n}-p_n(u)\right)\longrightarrow
 \frac{272-59\sqrt{10}}{128}.
 $$
 
-固定分位数共同向左移动约 $0.667387641016/n$，超过窗口本身的宽度。所以在 $C/\sqrt n$ 处，完全传播概率趋于 1。修正中心 $C/\sqrt n-\mu/n$ 处的极限概率、窗口内的极限曲线以及缩放窗口宽度是否收敛到固定数值仍未确定。
+固定分位数共同向左移动约 $0.667387641016/n$，超过窗口本身的宽度。所以在 $C/\sqrt n$ 处，完全传播概率趋于 1。
 
-第三篇提供[中文单文件 LaTeX](paper/sharp-window-zh.tex) 和[英文单文件 LaTeX](paper/sharp-window.tex)。[主定理](Triadic/ExactWindow.lean)直接使用[已证明的漂移估计](Triadic/UniformDrift.lean)。三篇都是 AI 辅助的匿名研究稿，尚未经同行评议。上面的命令可复现形式化核验和数值计算。
+[第四篇中文稿](paper/gaussian-window-zh.pdf)证明，在修正中心 $C/\sqrt n-\mu/n$，完全传播概率趋于 $1/2$。以它为中心、以 $n^{-5/4}$ 为单位，整个概率曲线一致趋于高斯分布函数。记 $\Phi$ 为标准正态分布函数，$\xi=\sqrt{(\sqrt{10}-2)/3}$，$\sigma=\sqrt{2\xi}/(1+2\xi^2+\xi^4/2)$，则
+
+$$
+n^{5/4}\bigl(p_n(0.9)-p_n(0.1)\bigr)\longrightarrow
+2\sigma\Phi^{-1}(0.9)\approx 1.54589398712946991073.
+$$
+
+[精确公式和数值界](Triadic/WidthCertificate.lean)已在 Lean 中验证。未缩放的宽度趋于零。上面的常数是缩放后的极限，既不同于一阶阈值 $C$，也不同于二阶位移系数 $\mu$。固定在 $(0,1)$ 内任意闭区间的分位水平都可以随 $n$ 变化，此时[缩放宽度的绝对误差一致趋于零](Triadic/UniformInverse.lean)。目前没有给出有限规模下这个误差的有效上界。
+
+第三、四篇均有中英文单文件 LaTeX。四篇都是 AI 辅助的匿名研究稿，尚未经同行评议。[论文目录](paper/README.md) · [证明导读](Triadic/README.md) · [复验说明](checks/README.md)
